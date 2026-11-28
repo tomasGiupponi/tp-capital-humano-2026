@@ -7,5 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.grupo_3.tp_capital_humano.domain.model.entities.OpcionDeRespuesta;
 
 public interface OpcionDeRespuestaJpaRepository extends JpaRepository<OpcionDeRespuesta, String> {
-    List<OpcionDeRespuesta> buscarByNombre(String nombre);
+    List<OpcionDeRespuesta> findByNombreContainingIgnoreCaseAndActivaTrue(String nombre);
 }

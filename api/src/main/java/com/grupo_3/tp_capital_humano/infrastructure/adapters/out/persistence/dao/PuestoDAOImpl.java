@@ -3,7 +3,6 @@ package com.grupo_3.tp_capital_humano.infrastructure.adapters.out.persistence.da
 import java.util.List;
 import java.util.Optional;
 
-import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Repository;
 
 import com.grupo_3.tp_capital_humano.application.ports.out.persistence.PuestoDAO;
@@ -30,7 +29,7 @@ public class PuestoDAOImpl implements PuestoDAO {
 
     @Override
     public Optional<Puesto> obtenerConCompetencias(String codigo) {
-        return puestoRepo.findByCodigoWithCompetencias(codigo.trim().toUpperCase());
+        return puestoRepo.findByCodigoWithCompetencias(codigo);
     }
 
 }
