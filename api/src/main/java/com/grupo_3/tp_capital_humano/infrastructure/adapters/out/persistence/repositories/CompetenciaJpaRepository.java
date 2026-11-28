@@ -3,9 +3,16 @@ package com.grupo_3.tp_capital_humano.infrastructure.adapters.out.persistence.re
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.grupo_3.tp_capital_humano.domain.model.entities.Competencia;
 
 public interface CompetenciaJpaRepository extends JpaRepository<Competencia, String> {
-    List<Competencia> findByNombre(String nombre);
+    @Query("""
+            SELECT c FROM Competencia c
+            WHERE (:nombre IS NULL OR LOWER(c.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')))
+            AND c.activa = true
+            """)
+    List<Competencia> buscarPorNombre(@Param("nombre") String nombre);
 }

@@ -42,7 +42,7 @@ public class PreguntaDAOImpl implements PreguntaDAO {
 
     @Override
     public List<OpcionDeRespuesta> buscarOpcionesDeRespuesta(String nombre) {
-        return opcionDeRespuestaRepo.buscarByNombre(nombre);
+        return opcionDeRespuestaRepo.findByNombreContainingIgnoreCaseAndActivaTrue(nombre);
     }
 
 }

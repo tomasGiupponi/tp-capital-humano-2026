@@ -24,7 +24,7 @@ public class CompetenciaDAOImpl implements CompetenciaDAO {
 
     @Override
     public List<Competencia> buscarPorNombre(String nombre) {
-        return competenciaRepo.findByNombre(nombre);
+        return competenciaRepo.buscarPorNombre(nombre);
     }
 
     @Override
