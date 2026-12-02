@@ -3,7 +3,9 @@ package com.grupo_3.tp_capital_humano.domain.model.entities;
 import java.util.Objects;
 import java.util.UUID;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,14 +31,18 @@ import lombok.Setter;
 public class PonderacionPuesto {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "codigo_puesto", nullable = false)
     private Puesto puesto;
 
-    @ManyToOne
-    @JoinColumn(name = "ponderacion_minima", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "codigo_competencia", nullable = false)
+    private Competencia competencia;
+
+    @Column(name = "ponderacion_minima", nullable = false)
     private double ponderacionMinima;
 
     public double getPonderacion() {
