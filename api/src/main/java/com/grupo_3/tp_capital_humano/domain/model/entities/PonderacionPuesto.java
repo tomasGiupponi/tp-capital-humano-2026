@@ -1,16 +1,14 @@
 package com.grupo_3.tp_capital_humano.domain.model.entities;
 
 import java.util.Objects;
-import java.util.UUID;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,16 +27,17 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 public class PonderacionPuesto {
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+    @EmbeddedId
+    @Builder.Default
+    private PonderacionPuestoId id = new PonderacionPuestoId();
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("codigoPuesto")
     @JoinColumn(name = "codigo_puesto", nullable = false)
     private Puesto puesto;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("codigoCompetencia")
     @JoinColumn(name = "codigo_competencia", nullable = false)
     private Competencia competencia;
 
@@ -69,7 +68,17 @@ public class PonderacionPuesto {
             return true;
         if (!(o instanceof PonderacionPuesto that))
             return false;
-        return id != null && Objects.equals(id, that.id);
+        String thisPuesto = this.puesto != null ? this.puesto.getCodigo()
+                : (this.id != null ? this.id.getCodigoPuesto() : null);
+        String thisComp = this.competencia != null ? this.competencia.getCodigo()
+                : (this.id != null ? this.id.getCodigoCompetencia() : null);
+        String thatPuesto = that.puesto != null ? that.puesto.getCodigo()
+                : (that.id != null ? that.id.getCodigoPuesto() : null);
+        String thatComp = that.competencia != null ? that.competencia.getCodigo()
+                : (that.id != null ? that.id.getCodigoCompetencia() : null);
+        return thisPuesto != null && thisComp != null
+                && Objects.equals(thisPuesto, thatPuesto)
+                && Objects.equals(thisComp, thatComp);
     }
 
     @Override

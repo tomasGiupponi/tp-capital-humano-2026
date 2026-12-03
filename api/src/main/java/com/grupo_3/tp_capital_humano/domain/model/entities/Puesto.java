@@ -7,12 +7,11 @@ import java.util.Objects;
 import com.grupo_3.tp_capital_humano.domain.patterns.audit.RegistroAuditoria;
 import com.grupo_3.tp_capital_humano.domain.patterns.audit.SujetoAuditable;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -51,10 +50,24 @@ public class Puesto extends SujetoAuditable {
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
 
-    @ManyToMany
-    @JoinTable(name = "puesto_competencia", joinColumns = @JoinColumn(name = "codigo_puesto"), inverseJoinColumns = @JoinColumn(name = "codigo_competencia"))
+    @OneToMany(mappedBy = "puesto", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<Competencia> competencias = new ArrayList<>();
+    private List<PonderacionPuesto> ponderaciones = new ArrayList<>();
+
+    /**
+     * Devuelve las competencias asociadas al puesto a partir de sus ponderaciones.
+     *
+     * @return lista de competencias requeridas por el puesto.
+     */
+    public List<Competencia> getCompetencias() {
+        if (this.ponderaciones == null) {
+            return List.of();
+        }
+        return this.ponderaciones.stream()
+                .map(PonderacionPuesto::getCompetencia)
+                .filter(Objects::nonNull)
+                .toList();
+    }
 
     @Override
     protected String obtenerNombreEntidad() {
