@@ -23,8 +23,10 @@ public interface PuestoJpaRepository extends JpaRepository<Puesto, String> {
                                @Param("empresa") String empresa);
 
     @Query("""
-        SELECT DISTINCT p FROM Puesto p LEFT JOIN FETCH p.competencias 
-            WHERE p.codigo = :codigo
+        SELECT DISTINCT p FROM Puesto p
+        LEFT JOIN FETCH p.ponderaciones pond
+        LEFT JOIN FETCH pond.competencia
+        WHERE p.codigo = :codigo
     """)
     Optional<Puesto> findByCodigoWithCompetencias(@Param("codigo") String codigo);
 }
