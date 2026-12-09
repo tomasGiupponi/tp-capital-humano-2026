@@ -1,0 +1,5 @@
+# Copiar este archivo como application-local.properties (ignorado por Git)
+# para sobreescribir la conexion local sin modificar application.properties.
+spring.datasource.url=jdbc:postgresql://localhost:5432/capital_humano
+spring.datasource.username=_nombredeusuario_
+spring.datasource.password=_contrasenia_
