@@ -7,6 +7,7 @@ import com.grupo_3.tp_capital_humano.domain.exception.PonderacionInvalidaExcepti
 import com.grupo_3.tp_capital_humano.domain.exception.PreguntasInsuficientesPorFactorException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -21,8 +22,8 @@ import java.util.NoSuchElementException;
 
 /**
  * Manejador global de excepciones para los controladores REST de la aplicación.
- * Intercepta las excepciones de reglas de negocio y de validación para devolver
- * respuestas JSON uniformes con los códigos de estado HTTP correspondientes
+ * Intercepta las excepciones de reglas de negocio, integridad de datos y validación
+ * para devolver respuestas JSON uniformes con los códigos de estado HTTP correspondientes
  * (400 Bad Request, 404 Not Found, 409 Conflict, 500 Internal Server Error).
  */
 @RestControllerAdvice
@@ -140,6 +141,27 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
 
         return construirRespuesta(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI());
+    }
+
+    /**
+     * Captura violaciones de restricciones de integridad en la base de datos
+     * (por ejemplo claves primarias o restricciones {@code UNIQUE} frente a registros
+     * activos o dados de baja lógica).
+     *
+     * @param ex      excepción de integridad de datos lanzada por Spring/JPA.
+     * @param request petición HTTP original.
+     * @return respuesta HTTP 409 (Conflict) con un mensaje controlado sin exponer detalles SQL.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> manejarIntegridadDatos(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request) {
+
+        return construirRespuesta(
+                HttpStatus.CONFLICT,
+                "Ya existe un registro con el código o nombre ingresado (puede encontrarse dado de baja).",
+                request.getRequestURI()
+        );
     }
 
     /**
