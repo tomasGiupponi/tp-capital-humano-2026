@@ -8,14 +8,18 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.domain.Persistable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +37,7 @@ import java.util.Objects;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class OpcionDeRespuesta extends SujetoAuditable {
+public class OpcionDeRespuesta extends SujetoAuditable implements Persistable<String> {
 
     @Id
     @Column(name = "codigo", length = 20, nullable = false, updatable = false)
@@ -52,6 +56,26 @@ public class OpcionDeRespuesta extends SujetoAuditable {
     @OneToMany(mappedBy = "opcionDeRespuesta", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<ValorOpcion> valores = new ArrayList<>();
+
+    @Transient
+    @Builder.Default
+    private boolean nuevo = true;
+
+    @Override
+    public String getId() {
+        return this.codigo;
+    }
+
+    @Override
+    public boolean isNew() {
+        return this.nuevo;
+    }
+
+    @PostLoad
+    @PostPersist
+    private void marcarNoNuevo() {
+        this.nuevo = false;
+    }
 
     @Override
     protected String obtenerNombreEntidad() {
