@@ -42,7 +42,7 @@ public class PreguntaSeleccionada {
     @Column(name = "nro_orden", nullable = false)
     private int orden;
 
-    @Column(name = "fecha_hora", nullable = false)
+    @Column(name = "fecha_hora")
     private LocalDateTime fechaHora;
 
     @Override
