@@ -94,6 +94,7 @@ public class ConstructorCuestionario {
                 preguntasDelBloque.add(ps);
             }
 
+            bloque.setCantidadPreguntas(preguntasDelBloque.size());
             bloque.setPreguntas(preguntasDelBloque);
             bloques.add(bloque);
         }
@@ -103,8 +104,7 @@ public class ConstructorCuestionario {
     }
 
     private String generarClaveAleatoria8Caracteres() {
-        // Genera clave única de 8 caracteres alfanuméricos en mayúsculas (ej:
-        // "A9F2K8Z1")
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        // Delega en Cuestionario.generarClave() (8 caracteres alfanuméricos A-Z, 0-9)
+        return Cuestionario.generarClave();
     }
 }
