@@ -45,6 +45,52 @@ export interface FiltrosPreguntas {
     size?: number;
 }
 
+export interface PonderacionValor {
+    idValorOpcion: string;
+    orden: number;
+    descripcion: string;
+    ponderacion: number;
+}
+
+export interface PreguntaDetalle {
+    id: string;
+    nombre: string;
+    enunciado: string;
+    descripcion: string | null;
+    tipoPregunta: string;
+    activa: boolean;
+    codigoCompetencia: string;
+    nombreCompetencia: string;
+    codigoFactor: string;
+    nombreFactor: string;
+    codigoOpcionRespuesta: string;
+    nombreOpcionRespuesta: string;
+    ponderaciones: PonderacionValor[];
+}
+
+export interface PonderacionValorPayload {
+    idValorOpcion: string;
+    ponderacion: number;
+}
+
+export interface CrearPreguntaPayload {
+    codigoCompetencia: string;
+    codigoFactor: string;
+    nombre: string;
+    enunciado: string;
+    descripcion?: string;
+    codigoOpcionRespuesta: string;
+    ponderaciones: PonderacionValorPayload[];
+}
+
+export interface ModificarPreguntaPayload {
+    nombre: string;
+    enunciado: string;
+    descripcion?: string;
+    codigoOpcionRespuesta: string;
+    ponderaciones: PonderacionValorPayload[];
+}
+
 export interface BackendErrorResponse {
     timestamp: string;
     status: number;

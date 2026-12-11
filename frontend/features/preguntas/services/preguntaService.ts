@@ -1,16 +1,21 @@
+import type { OpcionRespuesta } from "@/features/opciones/types/opcion";
 import type {
     BackendErrorResponse,
     BajaPreguntaResponse,
     CompetenciaCombo,
+    CrearPreguntaPayload,
     FactorCombo,
     FiltrosPreguntas,
+    ModificarPreguntaPayload,
     PaginaDTO,
+    PreguntaDetalle,
     PreguntaResumen,
 } from "../types/pregunta";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 const PREGUNTAS_ENDPOINT = `${API_BASE_URL}/api/preguntas`;
 const COMPETENCIAS_ENDPOINT = `${API_BASE_URL}/api/competencias`;
+const OPCIONES_ENDPOINT = `${API_BASE_URL}/api/opciones-respuesta`;
 
 async function ejecutarFetch(url: string, init?: RequestInit): Promise<Response> {
     try {
@@ -135,4 +140,74 @@ export async function listarFactoresPorCompetencia(
     }
 
     return (await res.json()) as FactorCombo[];
+}
+
+export async function obtenerPreguntaPorId(id: string): Promise<PreguntaDetalle> {
+    const url = `${PREGUNTAS_ENDPOINT}/${encodeURIComponent(id)}`;
+    const res = await ejecutarFetch(url);
+
+    if (!res.ok) {
+        throw new Error(
+            await extraerMensajeError(res, "No se pudo obtener el detalle de la pregunta.")
+        );
+    }
+
+    return (await res.json()) as PreguntaDetalle;
+}
+
+export async function crearPregunta(
+    payload: CrearPreguntaPayload
+): Promise<PreguntaDetalle> {
+    const res = await ejecutarFetch(PREGUNTAS_ENDPOINT, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+        throw new Error(
+            await extraerMensajeError(res, "Error al crear la pregunta.")
+        );
+    }
+
+    return (await res.json()) as PreguntaDetalle;
+}
+
+export async function modificarPregunta(
+    id: string,
+    payload: ModificarPreguntaPayload
+): Promise<PreguntaDetalle> {
+    const url = `${PREGUNTAS_ENDPOINT}/${encodeURIComponent(id)}`;
+    const res = await ejecutarFetch(url, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+        throw new Error(
+            await extraerMensajeError(res, "Error al modificar la pregunta.")
+        );
+    }
+
+    return (await res.json()) as PreguntaDetalle;
+}
+
+export async function listarOpcionesRespuesta(): Promise<OpcionRespuesta[]> {
+    const res = await ejecutarFetch(OPCIONES_ENDPOINT);
+
+    if (!res.ok) {
+        throw new Error(
+            await extraerMensajeError(
+                res,
+                "No se pudieron cargar las opciones de respuesta."
+            )
+        );
+    }
+
+    return (await res.json()) as OpcionRespuesta[];
 }
