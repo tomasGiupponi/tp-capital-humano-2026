@@ -5,6 +5,10 @@ import com.grupo_3.tp_capital_humano.domain.model.enums.NombreEstadoCuestionario
 import java.time.Duration;
 import java.time.LocalDateTime;
 
+/**
+ * Estado del cuestionario mientras está siendo resuelto por el candidato (Patrón State).
+ * Controla los reingresos verificando el límite máximo de accesos y el tiempo máximo de resolución.
+ */
 public class EstadoEnProceso extends EstadoCuestionario {
 
     @Override
@@ -12,10 +16,18 @@ public class EstadoEnProceso extends EstadoCuestionario {
         return NombreEstadoCuestionario.EN_PROCESO;
     }
 
+    /**
+     * Evalúa si el candidato puede retomar el cuestionario en curso.
+     * Si alcanzó el máximo de accesos o agotó el tiempo permitido, transiciona a {@link EstadoIncompleto}.
+     *
+     * @param cuestionario cuestionario en curso.
+     * @return {@code true} si puede continuar; {@code false} si quedó bloqueado en {@code INCOMPLETO}.
+     */
     @Override
     public boolean permitirIngreso(Cuestionario cuestionario) {
         // 1. Validar límite de accesos / cortes de conexión
-        if (cuestionario.getCantidadAccesos() >= cuestionario.getConfiguracion().getMaximoAccesos()) {
+        if (cuestionario.getConfiguracion() != null
+                && cuestionario.getCantidadAccesos() >= cuestionario.getConfiguracion().getMaximoAccesos()) {
             this.cambiarEstado(cuestionario, new EstadoIncompleto());
             return false;
         }
@@ -29,6 +41,11 @@ public class EstadoEnProceso extends EstadoCuestionario {
         return true;
     }
 
+    /**
+     * Completa exitosamente el cuestionario fijando la fecha/hora de finalización.
+     *
+     * @param cuestionario cuestionario cuyos bloques fueron contestados en su totalidad.
+     */
     @Override
     public void finalizar(Cuestionario cuestionario) {
         // Transición 4: El candidato entregó el cuestionario exitosamente
@@ -36,23 +53,41 @@ public class EstadoEnProceso extends EstadoCuestionario {
         this.cambiarEstado(cuestionario, new EstadoCompleto());
     }
 
+    /**
+     * Cierra el cuestionario en estado {@code INCOMPLETO} por vencimiento de plazo.
+     *
+     * @param cuestionario cuestionario abierto con plazo vencido.
+     */
     @Override
     public void vencer(Cuestionario cuestionario) {
         // Transición 6: El proceso batch lo encontró abierto pero con plazo vencido
         this.cambiarEstado(cuestionario, new EstadoIncompleto());
     }
 
-    // Valida si sigue dentro de la ventana de minutos permitida
+    /**
+     * Verifica si el cuestionario sigue dentro de la ventana de minutos máxima y vigencia permitida.
+     * Si el tiempo expiró, transiciona automáticamente a {@link EstadoIncompleto}.
+     *
+     * @param cuestionario cuestionario en curso.
+     * @return {@code true} si aún dispone de tiempo; {@code false} si expiró.
+     */
     public boolean validarTiempo(Cuestionario cuestionario) {
         if (cuestionario.getFechaHoraInicio() == null) {
             return false;
         }
-        long minutosTranscurridos = Duration.between(cuestionario.getFechaHoraInicio(), LocalDateTime.now())
-                .toMinutes();
-        if (minutosTranscurridos > cuestionario.getConfiguracion().getTiempoMaximo()) {
-            // Transición 5: Tiempo agotado
+        LocalDateTime ahora = LocalDateTime.now();
+        if (cuestionario.getFechaFin() != null && !ahora.isBefore(cuestionario.getFechaFin())) {
             this.cambiarEstado(cuestionario, new EstadoIncompleto());
             return false;
+        }
+        if (cuestionario.getConfiguracion() != null) {
+            long minutosTranscurridos = Duration.between(cuestionario.getFechaHoraInicio(), ahora)
+                    .toMinutes();
+            if (minutosTranscurridos > cuestionario.getConfiguracion().getTiempoMaximo()) {
+                // Transición 5: Tiempo agotado
+                this.cambiarEstado(cuestionario, new EstadoIncompleto());
+                return false;
+            }
         }
         return true;
     }
