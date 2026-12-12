@@ -3,6 +3,7 @@ package com.grupo_3.tp_capital_humano.infrastructure.adapters.out.persistence.da
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +43,11 @@ public class EvaluacionDAOImpl implements EvaluacionDAO {
     @Override
     public Optional<Cuestionario> obtenerCuestionarioPorClave(String clave) {
         return cuestionarioRepo.findByClave(clave);
+    }
+
+    @Override
+    public Optional<Cuestionario> obtenerCuestionarioPorId(UUID id) {
+        return cuestionarioRepo.findById(id);
     }
 
     @Override

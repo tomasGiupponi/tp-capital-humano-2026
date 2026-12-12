@@ -3,6 +3,7 @@ package com.grupo_3.tp_capital_humano.application.ports.out.persistence;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.grupo_3.tp_capital_humano.domain.model.entities.BloqueCuestionario;
 import com.grupo_3.tp_capital_humano.domain.model.entities.Candidato;
@@ -15,6 +16,8 @@ public interface EvaluacionDAO {
     void crearEvaluacion(Evaluacion evaluacion, List<Cuestionario> cuestionarios);
 
     Optional<Cuestionario> obtenerCuestionarioPorClave(String clave);
+
+    Optional<Cuestionario> obtenerCuestionarioPorId(UUID id);
 
     List<Cuestionario> obtenerCuestionariosActivosOEnProceso(Candidato candidato);
 
