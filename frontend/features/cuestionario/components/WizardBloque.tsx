@@ -35,10 +35,12 @@ export function WizardBloque({
     errorServidor,
     onEnviarBloque,
 }: WizardBloqueProps) {
+    // Guardamos las respuestas elegidas acá para no perder lo ya marcado si falta alguna pregunta
     const [selecciones, setSelecciones] = useState<Record<string, string>>({});
     const [faltantes, setFaltantes] = useState<Record<string, boolean>>({});
     const [errorObligatoriedad, setErrorObligatoriedad] = useState<string | null>(null);
 
+    // Porcentaje para la barra de avance del wizard
     const porcentajeProgreso =
         bloque.totalBloques > 0
             ? Math.round((bloque.nroBloque / bloque.totalBloques) * 100)
@@ -47,6 +49,7 @@ export function WizardBloque({
     const tiempoCritico = tiempoRestanteSegundos <= 300;
     const tiempoAgotado = tiempoRestanteSegundos <= 0;
 
+    // Al elegir una opción, actualizamos el mapa y sacamos el aviso rojo de esa pregunta
     const handleSeleccionar = (preguntaSeleccionadaId: string, valorOpcionId: string) => {
         setSelecciones((prev) => ({
             ...prev,
@@ -67,6 +70,7 @@ export function WizardBloque({
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
+        // Chequeamos que todas las preguntas del bloque tengan respuesta antes de enviar
         const nuevasFaltantes: Record<string, boolean> = {};
         for (const pregunta of bloque.preguntas) {
             if (!selecciones[pregunta.preguntaSeleccionadaId]) {

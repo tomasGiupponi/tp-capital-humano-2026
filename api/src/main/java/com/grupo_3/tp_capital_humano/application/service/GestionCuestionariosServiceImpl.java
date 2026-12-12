@@ -63,6 +63,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
     private final EvaluacionDAO evaluacionDAO;
     private final ConfiguracionDAO configuracionDAO;
 
+    // Transforma cada valor de escala a DTO sin mostrarle la ponderación al candidato
     private final Function<ValorOpcion, OpcionPreguntaCuestionarioDTO> aOpcionDTO = valor ->
             OpcionPreguntaCuestionarioDTO.builder()
                     .valorOpcionId(valor.getId())
@@ -70,6 +71,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
                     .descripcion(valor.getDescripcion())
                     .build();
 
+    // Arma la pregunta del bloque con sus opciones activas ordenadas
     private final Function<PreguntaSeleccionada, PreguntaCuestionarioDTO> aPreguntaDTO = seleccionada -> {
         Pregunta pregunta = seleccionada.getPregunta();
         OpcionDeRespuesta escala = pregunta != null ? pregunta.getOpcionDeRespuesta() : null;
@@ -115,12 +117,14 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
      * @throws CuestionarioBloqueadoException si el cuestionario no permite el ingreso o no posee bloques pendientes.
      */
     @Override
+    // noRollbackFor asegura que si se bloqueó (ej: pasó a INCOMPLETO), ese cambio igual quede guardado en BD
     @Transactional(noRollbackFor = CuestionarioBloqueadoException.class)
     public InicioCuestionarioResponseDTO iniciarYObtenerSesion(String clave) {
         ContextoSesion sesion = procesarIngreso(clave);
         Cuestionario cuestionario = sesion.cuestionario();
         ConfiguracionCuestionario configuracion = sesion.configuracion();
 
+        // Buscamos los totales y el primer bloque que todavía falta responder
         List<BloqueCuestionario> bloques = obtenerBloquesSeguros(cuestionario);
         int totalBloques = bloques.size();
         int bloquesContestados = contarBloquesContestados(bloques);
@@ -219,6 +223,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "No se encontró el bloque N° " + dto.getBloqueNro() + " en el cuestionario."));
 
+        // Regla sin retroceso: no se puede volver a mandar un bloque ya contestado ni saltear bloques
         if (bloqueSolicitado.estaContestado()) {
             throw new CuestionarioBloqueadoException(
                     "El bloque N° " + bloqueSolicitado.getNroBloque()
@@ -231,6 +236,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
                             + bloquePendienteActual.getNroBloque() + ".");
         }
 
+        // Verificamos todas las respuestas antes de guardar para no dejar nada a medias si falta alguna
         Map<PreguntaSeleccionada, ValorOpcion> seleccionValidada =
                 validarYResolverRespuestasBloque(bloqueSolicitado, dto.getRespuestas());
 
@@ -253,6 +259,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
                 .min(Comparator.comparingInt(BloqueCuestionario::getNroBloque))
                 .orElse(null);
 
+        // Si ya no quedan bloques pendientes, calculamos puntajes y cerramos el cuestionario en el acto
         if (siguienteBloque == null) {
             ejecutarCalculoYFinalizacion(cuestionario);
             return RespuestaBloqueResponseDTO.builder()
@@ -341,6 +348,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "No se encontró ningún cuestionario asociado a la clave '" + claveNormalizada + "'."));
 
+        // Traemos el cuestionario y le inyectamos la config global en memoria para que el Patrón State la use
         ConfiguracionCuestionario configuracion = obtenerConfiguracionActiva();
         cuestionario.setConfiguracion(configuracion);
 
@@ -350,6 +358,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
         boolean ingresoPermitido = cuestionario.permitirIngreso();
 
         if (!ingresoPermitido) {
+            // Si el ingreso falló pero el estado cambió (ej: pasó a INCOMPLETO), guardamos ese cambio en la BD
             if (cuestionario.getNombreEstado() != estadoPrevio) {
                 evaluacionDAO.actualizarEstado(cuestionario);
             }
@@ -415,6 +424,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
 
         Map<PreguntaSeleccionada, ValorOpcion> resultado = new LinkedHashMap<>();
 
+        // Aceptamos tanto el ID de la pregunta seleccionada en el cuestionario como el ID de la pregunta base
         for (PreguntaSeleccionada ps : preguntas) {
             UUID valorElegidoId = null;
             if (ps.getId() != null && respuestas.containsKey(ps.getId())) {
@@ -479,6 +489,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
                     "El cuestionario no posee preguntas válidas asociadas para calcular puntajes.");
         }
 
+        // Agrupamos todas las preguntas respondidas por competencia y después por factor para sacar los promedios
         Map<Competencia, List<PreguntaSeleccionada>> porCompetencia = todasLasPreguntas.stream()
                 .collect(Collectors.groupingBy(
                         ps -> ps.getPregunta().getFactor().getCompetencia(),
@@ -529,6 +540,7 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
         }
 
         cuestionario.finalizar();
+        // Guardamos todos los resultados (competencias + factores) y el estado COMPLETO juntos
         evaluacionDAO.guardarResultados(cuestionario, resultadosCompetencia);
 
         return new ResumenCalculo(resultadosCompetencia.size(), totalFactores);

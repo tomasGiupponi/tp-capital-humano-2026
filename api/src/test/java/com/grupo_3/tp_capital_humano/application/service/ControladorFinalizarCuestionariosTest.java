@@ -43,6 +43,7 @@ class ControladorFinalizarCuestionariosTest {
     @Test
     @DisplayName("Cierra ACTIVO -> SIN_CONTESTAR y EN_PROCESO -> INCOMPLETO registrando INICIO y FIN")
     void ejecutarVencimiento_cierraVencidosYRegistraAuditoria() {
+        // Simulamos un cuestionario ACTIVO vencido y uno EN_PROCESO vencido
         Cuestionario activoVencido = Cuestionario.builder()
                 .id(UUID.randomUUID())
                 .clave("VENCID01")

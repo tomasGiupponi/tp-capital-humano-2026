@@ -76,10 +76,12 @@ public class EstadoEnProceso extends EstadoCuestionario {
             return false;
         }
         LocalDateTime ahora = LocalDateTime.now();
+        // Si ya pasó la fecha tope del cuestionario, lo cerramos como INCOMPLETO
         if (cuestionario.getFechaFin() != null && !ahora.isBefore(cuestionario.getFechaFin())) {
             this.cambiarEstado(cuestionario, new EstadoIncompleto());
             return false;
         }
+        // Controlamos los minutos que pasaron desde el primer ingreso
         if (cuestionario.getConfiguracion() != null) {
             long minutosTranscurridos = Duration.between(cuestionario.getFechaHoraInicio(), ahora)
                     .toMinutes();

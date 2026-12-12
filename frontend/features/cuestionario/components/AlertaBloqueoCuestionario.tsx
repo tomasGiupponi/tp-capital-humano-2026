@@ -11,6 +11,7 @@ interface AlertaBloqueoCuestionarioProps {
     estadoResultante?: NombreEstadoCuestionario | null;
 }
 
+// Elige color y recomendación según por qué se bloqueó el cuestionario
 function obtenerEstilosPorMotivo(motivo: MotivoBloqueoCuestionario): {
     contenedor: string;
     insignia: string;

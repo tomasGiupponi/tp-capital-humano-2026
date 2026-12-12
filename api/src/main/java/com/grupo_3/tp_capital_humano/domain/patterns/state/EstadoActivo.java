@@ -30,17 +30,20 @@ public class EstadoActivo extends EstadoCuestionario {
     public boolean permitirIngreso(Cuestionario cuestionario) {
         LocalDateTime ahora = LocalDateTime.now();
 
+        // Si ya pasó la fecha límite antes de empezar, pasa derecho a SIN_CONTESTAR
         if (cuestionario.getFechaFin() != null && !ahora.isBefore(cuestionario.getFechaFin())) {
             this.vencer(cuestionario);
             return false;
         }
 
+        // Por si ya tenía los accesos agotados, lo cerramos como INCOMPLETO
         if (cuestionario.getConfiguracion() != null
                 && cuestionario.getCantidadAccesos() >= cuestionario.getConfiguracion().getMaximoAccesos()) {
             this.cambiarEstado(cuestionario, new EstadoIncompleto());
             return false;
         }
 
+        // Todo en orden: arrancamos el reloj, sumamos el 1er acceso y pasamos a EN_PROCESO
         cuestionario.setFechaHoraInicio(ahora);
         cuestionario.incrementarAcceso();
 

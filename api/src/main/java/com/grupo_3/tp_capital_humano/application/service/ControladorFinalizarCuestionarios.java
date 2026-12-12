@@ -43,6 +43,7 @@ public class ControladorFinalizarCuestionarios {
     @Transactional
     public ResultadoVencimientoDTO ejecutarVencimiento() {
         LocalDateTime fechaInicio = LocalDateTime.now();
+        // Dejamos asentado el arranque del proceso en la tabla de auditoría
         auditoriaDAO.registrarEjecucion(new RegistroEjecucion(fechaInicio, AccionEjecucion.INICIO));
 
         int procesados = 0;
@@ -50,6 +51,7 @@ public class ControladorFinalizarCuestionarios {
         int incompletos = 0;
 
         try {
+            // Traemos los vencidos y cada uno decide polimórficamente a qué estado pasar según su Estado actual
             List<Cuestionario> vencidos = evaluacionDAO.obtenerVencidos(fechaInicio);
             if (vencidos != null) {
                 for (Cuestionario cuestionario : vencidos.stream().filter(Objects::nonNull).toList()) {
@@ -69,6 +71,7 @@ public class ControladorFinalizarCuestionarios {
                 }
             }
         } finally {
+            // Pase lo que pase, registramos el fin de la ejecución
             LocalDateTime fechaFin = LocalDateTime.now();
             auditoriaDAO.registrarEjecucion(new RegistroEjecucion(fechaFin, AccionEjecucion.FIN));
         }

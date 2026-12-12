@@ -48,6 +48,8 @@ public class CuestionarioWizardRestController {
     private final GestionCuestionarios gestionCuestionarios;
     private final ControladorFinalizarCuestionarios controladorFinalizarCuestionarios;
 
+    // 1. Entrada del candidato con su clave de 8 caracteres (devuelve instrucciones y primer bloque)
+
     /**
      * Inicia o retoma un cuestionario a partir de su clave única de 8 caracteres.
      * Valida estado, tiempo límite y cantidad de accesos mediante el Patrón State.
@@ -92,6 +94,7 @@ public class CuestionarioWizardRestController {
      * @param id identificador UUID del cuestionario.
      * @return respuesta HTTP 200 con el bloque pendiente y el tiempo restante.
      */
+    // 2. Consulta del bloque actual pendiente (para retomar sin volver atrás)
     @Operation(
             summary = "Obtener bloque pendiente actual",
             description = "Recupera el siguiente bloque sin contestar de un cuestionario en proceso y su tiempo restante, bloqueando el acceso a bloques ya respondidos."
@@ -122,6 +125,7 @@ public class CuestionarioWizardRestController {
      * @param request respuestas seleccionadas para el bloque actual.
      * @return respuesta HTTP 200 con el siguiente bloque o la confirmación de cierre.
      */
+    // 3. Guardado de respuestas de un bloque (si es el último, cierra el cuestionario)
     @Operation(
             summary = "Responder bloque actual del cuestionario",
             description = "Valida obligatoriedad de todas las preguntas del bloque, prohíbe retroceso, guarda las respuestas y, si es el último bloque, calcula puntajes y finaliza el cuestionario."
@@ -157,6 +161,7 @@ public class CuestionarioWizardRestController {
      * @param id identificador UUID del cuestionario.
      * @return respuesta HTTP 200 con el resumen de finalización.
      */
+    // 4. Cierre manual por ID cuando ya se contestaron todos los bloques
     @Operation(
             summary = "Finalizar cuestionario y calcular puntajes",
             description = "Calcula puntajes por factor (suma / 2) y promedios por competencia, persiste resultados y cambia el estado a COMPLETO."
@@ -185,6 +190,7 @@ public class CuestionarioWizardRestController {
      *
      * @return respuesta HTTP 200 con la cantidad de cuestionarios cerrados por estado.
      */
+    // 5. Proceso de cierre automático para cuestionarios con plazo vencido (CU 32)
     @Operation(
             summary = "Finalizar cuestionarios vencidos (CU 32)",
             description = "Cierra polimórficamente cuestionarios vencidos (ACTIVO -> SIN_CONTESTAR, EN_PROCESO -> INCOMPLETO) dejando auditoría en registro_ejecucion."

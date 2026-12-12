@@ -16,6 +16,7 @@ import {
     type RespuestaBloqueResponse,
 } from "@/features/cuestionario/types/cuestionario";
 
+// El portal del candidato avanza siempre en estas 4 pantallas sin volver atrás
 type EtapaPantalla = "INGRESO" | "INSTRUCCIONES" | "BLOQUE" | "FINALIZADO";
 
 function formatearSegundos(segundosTotales: number): string {
@@ -60,6 +61,7 @@ function CuestionarioContenido() {
     // Evita ejecutar dos veces POST /iniciar en modo estricto de React cuando viene ?clave=...
     const claveAutoProcesadaRef = useRef<string | null>(null);
 
+    // Valida la clave ingresada contra el backend y carga las instrucciones + primer bloque pendiente
     const ejecutarIngreso = useCallback(async (claveAEnviar: string) => {
         const normalizada = claveAEnviar.trim().toUpperCase();
         setErrorValidacionLocal(null);
@@ -108,6 +110,7 @@ function CuestionarioContenido() {
         }
     }, []);
 
+    // Si el link ya trae ?clave=..., entramos automáticamente una sola vez
     useEffect(() => {
         if (!claveQuery) {
             return;
@@ -161,6 +164,7 @@ function CuestionarioContenido() {
         setEtapa("BLOQUE");
     };
 
+    // Envía las respuestas del bloque actual; si es el último pasa a FINALIZADO, si no avanza al siguiente
     const handleEnviarBloque = async (respuestas: Record<string, string>) => {
         if (!sesion || !bloqueActual) {
             return;
@@ -225,6 +229,7 @@ function CuestionarioContenido() {
             />
 
             <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-8 flex flex-col gap-6">
+                {/* Paso 1: Pantalla para ingresar la clave del cuestionario */}
                 {etapa === "INGRESO" && (
                     <section
                         aria-label="Ingreso al cuestionario"
@@ -306,6 +311,7 @@ function CuestionarioContenido() {
                     </section>
                 )}
 
+                {/* Paso 2: Instrucciones, tiempo disponible y botones Aceptar / Cancelar */}
                 {etapa === "INSTRUCCIONES" && sesion && bloqueActual && (
                     <section
                         aria-label="Instrucciones del cuestionario"
@@ -418,6 +424,7 @@ function CuestionarioContenido() {
                     </section>
                 )}
 
+                {/* Paso 3: Wizard por bloques (key por bloqueId reinicia las selecciones al avanzar sin useEffect) */}
                 {etapa === "BLOQUE" && sesion && bloqueActual && (
                     <WizardBloque
                         key={bloqueActual.bloqueId}
@@ -430,6 +437,7 @@ function CuestionarioContenido() {
                     />
                 )}
 
+                {/* Paso 4: Pantalla de confirmación final cuando se envía el último bloque */}
                 {etapa === "FINALIZADO" && sesion && resultadoFinal && (
                     <section
                         aria-label="Confirmación de envío de cuestionario"

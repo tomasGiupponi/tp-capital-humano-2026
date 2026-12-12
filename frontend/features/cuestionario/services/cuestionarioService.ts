@@ -10,6 +10,7 @@ import {
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 const CUESTIONARIOS_ENDPOINT = `${API_BASE_URL}/api/cuestionarios`;
 
+// Wrapper de fetch para mostrar un mensaje claro si el backend está apagado
 async function ejecutarFetch(url: string, init?: RequestInit): Promise<Response> {
     try {
         return await fetch(url, init);
@@ -24,6 +25,7 @@ async function ejecutarFetch(url: string, init?: RequestInit): Promise<Response>
     }
 }
 
+// Traduce el JSON de error del GlobalExceptionHandler a un motivo claro para la pantalla
 async function construirErrorCuestionario(
     res: Response,
     mensajePorDefecto: string
@@ -117,6 +119,7 @@ async function construirErrorCuestionario(
     });
 }
 
+// Llama al POST /iniciar para validar la clave y traer instrucciones + bloque pendiente
 export async function iniciarCuestionarioPorClave(
     clave: string
 ): Promise<InicioCuestionarioResponse> {
@@ -138,6 +141,7 @@ export async function iniciarCuestionarioPorClave(
     return (await res.json()) as InicioCuestionarioResponse;
 }
 
+// Trae el bloque pendiente actual si hace falta refrescar la pantalla
 export async function obtenerBloqueActual(
     cuestionarioId: string
 ): Promise<BloqueActualResponse> {
@@ -155,6 +159,7 @@ export async function obtenerBloqueActual(
     return (await res.json()) as BloqueActualResponse;
 }
 
+// Manda las respuestas del bloque actual y recibe el siguiente bloque o el cierre final
 export async function responderBloqueCuestionario(
     payload: RespuestasBloquePayload
 ): Promise<RespuestaBloqueResponse> {

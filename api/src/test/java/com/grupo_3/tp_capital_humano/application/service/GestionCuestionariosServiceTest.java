@@ -102,6 +102,7 @@ class GestionCuestionariosServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Armamos datos de prueba en memoria (configuración, escala, competencias, factores y candidato)
         configuracion = ConfiguracionCuestionario.builder()
                 .id(UUID.randomUUID())
                 .instrucciones("Lea atentamente cada pregunta.")
@@ -627,6 +628,7 @@ class GestionCuestionariosServiceTest {
     // Helpers de construcción de fixtures de dominio
     // =========================================================================
 
+    // Métodos auxiliares para armar cuestionarios de prueba sin repetir código en cada test
     private Pregunta crearPregunta(String nombre, Factor factor) {
         Pregunta pregunta = Pregunta.builder()
                 .id(UUID.randomUUID())
