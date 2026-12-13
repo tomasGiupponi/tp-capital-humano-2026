@@ -1,8 +1,12 @@
 package com.grupo_3.tp_capital_humano.infrastructure.adapters.in.web;
 
 import java.util.List;
+import java.util.UUID;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.grupo_3.tp_capital_humano.application.dto.ArchivoExportadoDTO;
 import com.grupo_3.tp_capital_humano.application.dto.CandidatoResumenDTO;
 import com.grupo_3.tp_capital_humano.application.dto.EvaluacionCreadaResponseDTO;
 import com.grupo_3.tp_capital_humano.application.dto.GenerarEvaluacionRequestDTO;
@@ -37,7 +42,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RestController
 @RequestMapping("/api/evaluaciones")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "http://localhost:3000", exposedHeaders = HttpHeaders.CONTENT_DISPOSITION)
 @RequiredArgsConstructor
 @Tag(name = "Evaluaciones", description = "Proceso de evaluación de candidatos y generación de cuestionarios (CU 25)")
 public class EvaluacionRestController {
@@ -198,5 +203,50 @@ public class EvaluacionRestController {
             @Valid @RequestBody GenerarEvaluacionRequestDTO requestDTO) {
         EvaluacionCreadaResponseDTO creada = evaluacionService.generarYGuardarEvaluacion(requestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    /**
+     * Descarga el archivo Microsoft Excel (.xls) con las claves de acceso de los
+     * candidatos de una evaluación existente (CU 25 — Pasos 14 a 18).
+     *
+     * @param id identificador único de la evaluación.
+     * @return respuesta HTTP 200 con los bytes del archivo {@code .xls} y cabecera de descarga.
+     */
+    @Operation(
+            summary = "Exportar claves de candidatos a Excel (.xls)",
+            description = "Genera y descarga un archivo Excel (.xls) con Apellido, Nombre, Tipo Doc, Nro Doc y Clave de cada candidato de la evaluación."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Archivo Excel (.xls) generado correctamente",
+                    content = @Content(mediaType = "application/vnd.ms-excel")
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "La evaluación no posee cuestionarios para exportar",
+                    content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Evaluación no encontrada",
+                    content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ErrorResponse.class))
+            )
+    })
+    @GetMapping(value = "/{id}/claves-excel", produces = "application/vnd.ms-excel")
+    public ResponseEntity<byte[]> exportarClavesExcel(
+            @Parameter(description = "UUID de la evaluación a exportar", example = "40000000-0000-0000-0000-000000000002")
+            @PathVariable UUID id) {
+        ArchivoExportadoDTO archivo = evaluacionService.exportarClavesExcel(id);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(archivo.getContentType()));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename(archivo.getNombreArchivo())
+                .build());
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(archivo.getContenido());
     }
 }

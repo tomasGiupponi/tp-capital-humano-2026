@@ -149,3 +149,45 @@ export async function generarEvaluacion(
 
     return (await res.json()) as EvaluacionCreadaResponse;
 }
+
+function extraerNombreArchivo(contentDisposition: string | null): string {
+    if (!contentDisposition) {
+        return "claves-evaluacion.xls";
+    }
+
+    const utf8Match = /filename\*=UTF-8''([^;\n]+)/i.exec(contentDisposition);
+    if (utf8Match?.[1]) {
+        return decodeURIComponent(utf8Match[1].replace(/["']/g, "").trim());
+    }
+
+    const simpleMatch = /filename="?([^";\n]+)"?/i.exec(contentDisposition);
+    if (simpleMatch?.[1]) {
+        return simpleMatch[1].trim();
+    }
+
+    return "claves-evaluacion.xls";
+}
+
+export async function exportarClavesExcel(
+    evaluacionId: string
+): Promise<{ blob: Blob; nombreArchivo: string }> {
+    const res = await ejecutarFetch(
+        `${EVALUACIONES_ENDPOINT}/${encodeURIComponent(evaluacionId)}/claves-excel`
+    );
+
+    if (!res.ok) {
+        throw new Error(
+            await extraerMensajeError(
+                res,
+                "No se pudo exportar el archivo Excel de claves."
+            )
+        );
+    }
+
+    const blob = await res.blob();
+    const nombreArchivo = extraerNombreArchivo(
+        res.headers.get("Content-Disposition")
+    );
+
+    return { blob, nombreArchivo };
+}

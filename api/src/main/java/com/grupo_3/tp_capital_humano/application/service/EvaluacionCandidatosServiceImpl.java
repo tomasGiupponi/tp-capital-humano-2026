@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -15,6 +16,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.grupo_3.tp_capital_humano.application.dto.ArchivoExportadoDTO;
 import com.grupo_3.tp_capital_humano.application.dto.CandidatoResumenDTO;
 import com.grupo_3.tp_capital_humano.application.dto.ClaveCandidatoDTO;
 import com.grupo_3.tp_capital_humano.application.dto.CompetenciaRequeridaDTO;
@@ -22,6 +24,7 @@ import com.grupo_3.tp_capital_humano.application.dto.EvaluacionCreadaResponseDTO
 import com.grupo_3.tp_capital_humano.application.dto.GenerarEvaluacionRequestDTO;
 import com.grupo_3.tp_capital_humano.application.dto.PuestoEvaluacionDTO;
 import com.grupo_3.tp_capital_humano.application.ports.in.EvaluacionCandidatos;
+import com.grupo_3.tp_capital_humano.application.ports.out.integration.ExportacionClavesCandidatos;
 import com.grupo_3.tp_capital_humano.application.ports.out.persistence.CandidatoDAO;
 import com.grupo_3.tp_capital_humano.application.ports.out.persistence.CompetenciaDAO;
 import com.grupo_3.tp_capital_humano.application.ports.out.persistence.ConfiguracionDAO;
@@ -68,6 +71,7 @@ public class EvaluacionCandidatosServiceImpl implements EvaluacionCandidatos {
     private final PreguntaDAO preguntaDAO;
     private final EvaluacionDAO evaluacionDAO;
     private final ConfiguracionDAO configuracionDAO;
+    private final ExportacionClavesCandidatos exportacionClavesCandidatos;
 
     private final Function<Candidato, CandidatoResumenDTO> aCandidatoResumenDTO = candidato -> CandidatoResumenDTO
             .builder()
@@ -285,6 +289,34 @@ public class EvaluacionCandidatosServiceImpl implements EvaluacionCandidatos {
                 .cantidadCuestionarios(clavesDTO.size())
                 .cuestionarios(clavesDTO)
                 .build();
+    }
+
+    /**
+     * Genera el archivo Excel (.xls) con las claves alfanuméricas de todos los
+     * candidatos pertenecientes a una evaluación existente (CU 25 — Pasos 14 a 18).
+     *
+     * @param evaluacionId identificador único de la evaluación a exportar.
+     * @return archivo Excel serializado con nombre {@code aaaa-mm-dd-hh-mm-NombrePuesto.xls}.
+     * @throws IllegalArgumentException si el identificador es nulo o no hay cuestionarios.
+     * @throws EntityNotFoundException  si la evaluación no existe.
+     */
+    @Transactional(readOnly = true)
+    public ArchivoExportadoDTO exportarClavesExcel(UUID evaluacionId) {
+        if (evaluacionId == null) {
+            throw new IllegalArgumentException("El identificador de evaluación es obligatorio para exportar.");
+        }
+
+        Evaluacion evaluacion = evaluacionDAO.obtenerEvaluacionPorId(evaluacionId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "No se encontró la evaluación con identificador '" + evaluacionId + "'."));
+
+        List<Cuestionario> cuestionarios = evaluacionDAO.obtenerCuestionariosPorEvaluacion(evaluacion);
+        if (cuestionarios == null || cuestionarios.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "La evaluación '" + evaluacionId + "' no posee cuestionarios asociados para exportar.");
+        }
+
+        return exportacionClavesCandidatos.exportarClavesCandidatos(cuestionarios, evaluacion.getPuesto());
     }
 
     // =========================================================================

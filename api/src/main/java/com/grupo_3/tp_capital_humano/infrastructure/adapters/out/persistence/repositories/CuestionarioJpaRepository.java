@@ -11,9 +11,17 @@ import org.springframework.data.repository.query.Param;
 
 import com.grupo_3.tp_capital_humano.domain.model.entities.Candidato;
 import com.grupo_3.tp_capital_humano.domain.model.entities.Cuestionario;
+import com.grupo_3.tp_capital_humano.domain.model.entities.Evaluacion;
 
 public interface CuestionarioJpaRepository extends JpaRepository<Cuestionario, UUID> {
     Optional<Cuestionario> findByClave(String clave);
+
+    @Query("""
+            SELECT c FROM Cuestionario c
+            JOIN FETCH c.candidato
+            WHERE c.evaluacion = :evaluacion
+            """)
+    List<Cuestionario> findByEvaluacionWithCandidato(@Param("evaluacion") Evaluacion evaluacion);
 
     @Query("""
             SELECT c FROM Cuestionario c
