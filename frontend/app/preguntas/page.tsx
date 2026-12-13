@@ -2,8 +2,18 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import {
+    AlertCircle,
+    ChevronLeft,
+    ChevronRight,
+    Pencil,
+    Plus,
+    Search,
+    SlidersHorizontal,
+    Trash2,
+} from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ModalBajaPregunta } from "@/features/preguntas/components/ModalBajaPregunta";
-import { PreguntasHeader } from "@/features/preguntas/components/PreguntasHeader";
 import {
     buscarPreguntas,
     darDeBajaPregunta,
@@ -227,273 +237,249 @@ export default function PreguntasPage() {
             page: paginaObjetivo,
             size: TAMANIO_PAGINA,
         });
-    }, [cargarPreguntas, filtrosAplicados, paginaData.contenido.length, paginaData.pagina]);
+    }, [
+        cargarPreguntas,
+        filtrosAplicados,
+        paginaData.contenido.length,
+        paginaData.pagina,
+    ]);
 
     return (
-        <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
-            <PreguntasHeader titulo="Gestión de preguntas" />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
+            <PageHeader
+                titulo="Gestión de Preguntas"
+                subtitulo="Consultá, filtrá, creá, modificá o dá de baja lógica las preguntas del banco de evaluación"
+                acciones={
+                    <Link
+                        href="/preguntas/nueva"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
+                    >
+                        <Plus className="h-4 w-4" />
+                        Nueva Pregunta
+                    </Link>
+                }
+            />
 
-            <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8 flex flex-col gap-8">
-                {/* Tarjeta de filtros (diseño exacto CU020) */}
-                <section
-                    aria-label="Filtros de búsqueda"
-                    className="rounded-md border-l-4 border-[#1A365D] bg-[#D9D9D9] p-6 shadow-sm"
+            {/* Tarjeta de filtros */}
+            <section
+                aria-label="Filtros de búsqueda"
+                className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs"
+            >
+                <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <SlidersHorizontal className="h-4 w-4 text-slate-500" />
+                    <span>Filtros de Búsqueda</span>
+                </div>
+
+                <form
+                    onSubmit={handleBuscar}
+                    className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end"
                 >
-                    <form onSubmit={handleBuscar} className="flex flex-col gap-5">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                            <div>
-                                <label
-                                    htmlFor="filtro-competencia"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
-                                >
-                                    Competencia
-                                </label>
-                                <select
-                                    id="filtro-competencia"
-                                    value={codigoCompetencia}
-                                    onChange={handleCambioCompetencia}
-                                    className="w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1A365D]"
-                                >
-                                    <option value="">Seleccionar Competencia</option>
-                                    {competencias.map((comp) => (
-                                        <option key={comp.codigo} value={comp.codigo}>
-                                            {comp.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                    <div>
+                        <label
+                            htmlFor="filtro-competencia"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Competencia
+                        </label>
+                        <select
+                            id="filtro-competencia"
+                            value={codigoCompetencia}
+                            onChange={handleCambioCompetencia}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        >
+                            <option value="">Todas las competencias</option>
+                            {competencias.map((comp) => (
+                                <option key={comp.codigo} value={comp.codigo}>
+                                    {comp.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
 
-                            <div>
-                                <label
-                                    htmlFor="filtro-factor"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
-                                >
-                                    Factor
-                                </label>
-                                <select
-                                    id="filtro-factor"
-                                    value={codigoFactor}
-                                    disabled={!codigoCompetencia || cargandoFactores}
-                                    onChange={(e) => setCodigoFactor(e.target.value)}
-                                    className="w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1A365D] disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500"
-                                >
-                                    <option value="">
-                                        {cargandoFactores
-                                            ? "Cargando factores..."
-                                            : "Seleccionar Factor"}
-                                    </option>
-                                    {factores.map((factor) => (
-                                        <option key={factor.codigo} value={factor.codigo}>
-                                            {factor.nombre}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                    <div>
+                        <label
+                            htmlFor="filtro-factor"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Factor
+                        </label>
+                        <select
+                            id="filtro-factor"
+                            value={codigoFactor}
+                            disabled={!codigoCompetencia || cargandoFactores}
+                            onChange={(e) => setCodigoFactor(e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                        >
+                            <option value="">
+                                {cargandoFactores
+                                    ? "Cargando factores..."
+                                    : "Todos los factores"}
+                            </option>
+                            {factores.map((factor) => (
+                                <option key={factor.codigo} value={factor.codigo}>
+                                    {factor.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
 
-                            <div>
-                                <label
-                                    htmlFor="filtro-nombre-pregunta"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
-                                >
-                                    Nombre de pregunta
-                                </label>
-                                <input
-                                    id="filtro-nombre-pregunta"
-                                    type="text"
-                                    value={nombreFiltro}
-                                    onChange={(e) => setNombreFiltro(e.target.value)}
-                                    placeholder="Ingrese el nombre de la Pregunta"
-                                    className="w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1A365D]"
-                                />
-                            </div>
-                        </div>
+                    <div>
+                        <label
+                            htmlFor="filtro-nombre-pregunta"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Nombre de pregunta
+                        </label>
+                        <input
+                            id="filtro-nombre-pregunta"
+                            type="text"
+                            value={nombreFiltro}
+                            onChange={(e) => setNombreFiltro(e.target.value)}
+                            placeholder="Buscar por nombre..."
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                    </div>
 
-                        {avisoCombos && (
-                            <p className="text-xs text-neutral-700">{avisoCombos}</p>
-                        )}
+                    <div className="flex items-center gap-2.5">
+                        <button
+                            type="button"
+                            onClick={handleLimpiar}
+                            disabled={cargando}
+                            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:border-slate-300 disabled:opacity-60"
+                        >
+                            Limpiar
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={cargando}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-2xs transition hover:bg-indigo-700 disabled:opacity-60"
+                        >
+                            <Search className="h-4 w-4" />
+                            {cargando ? "Buscando..." : "Buscar"}
+                        </button>
+                    </div>
+                </form>
 
-                        <div className="flex flex-wrap items-center justify-between gap-4">
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Link
-                                    href="/preguntas/nueva"
-                                    className="rounded-md bg-[#1A365D] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
-                                >
-                                    Nuevo
-                                </Link>
+                {avisoCombos && (
+                    <p className="mt-3 text-xs text-amber-700">{avisoCombos}</p>
+                )}
+            </section>
 
-                                <button
-                                    type="submit"
-                                    disabled={cargando}
-                                    className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948] disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    {cargando ? "Buscando..." : "Buscar"}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={handleLimpiar}
-                                    disabled={cargando}
-                                    className="cursor-pointer rounded-md bg-[#020202] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    Limpiar
-                                </button>
-                            </div>
-
-                            <div className="max-w-xs text-[11px] text-neutral-600">
-                                <p className="font-medium text-neutral-700">
-                                    * Sugerencia de uso
-                                </p>
-                                <p>
-                                    Utilice los filtros de Competencia y Factor para acotar la
-                                    búsqueda. Presioná el botón &apos;Nuevo&apos; para agregar
-                                    una pregunta.
-                                </p>
-                            </div>
-                        </div>
-                    </form>
-                </section>
-
-                {/* Tarjeta de resultados (diseño exacto CU020) */}
-                <section
-                    aria-label="Resultados de la búsqueda"
-                    className="mx-auto w-full max-w-3xl rounded-md border-l-4 border-[#1A365D] bg-[#DFDFDF] p-6 shadow-sm"
-                >
-                    <div className="flex items-end justify-between gap-4 border-b border-black/10 pb-3">
-                        <div>
-                            <p className="text-xs text-neutral-600">
-                                Resultados de la búsqueda
-                            </p>
-                            <h2 className="text-sm font-semibold text-[#020202]">
-                                Preguntas
-                            </h2>
-                        </div>
-
+            {/* Tarjeta de resultados */}
+            <section
+                aria-label="Resultados de la búsqueda"
+                className="rounded-xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden"
+            >
+                <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
+                    <h2 className="text-[15px] font-semibold text-slate-900">
+                        Preguntas Activas
                         {!cargando && !error && (
-                            <span className="text-xs text-neutral-700">
-                                {paginaData.totalElementos}{" "}
+                            <span className="ml-1.5 font-normal text-slate-500">
+                                ({paginaData.totalElementos}{" "}
                                 {paginaData.totalElementos === 1
                                     ? "resultado"
                                     : "resultados"}
+                                )
                             </span>
                         )}
+                    </h2>
+                </div>
+
+                {cargando && (
+                    <div className="py-12 text-center text-sm text-slate-500">
+                        Cargando preguntas...
                     </div>
+                )}
 
-                    {cargando && (
-                        <div className="py-10 text-center text-sm text-neutral-700">
-                            Cargando preguntas...
-                        </div>
-                    )}
-
-                    {!cargando && error && (
-                        <div
-                            role="alert"
-                            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-800"
-                        >
+                {!cargando && error && (
+                    <div
+                        role="alert"
+                        className="m-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800"
+                    >
+                        <div className="flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
                             <span>{error}</span>
-                            <button
-                                type="button"
-                                onClick={() => void cargarPreguntas(filtrosAplicados)}
-                                className="cursor-pointer rounded bg-[#1A365D] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#132948]"
-                            >
-                                Reintentar
-                            </button>
                         </div>
-                    )}
+                        <button
+                            type="button"
+                            onClick={() => void cargarPreguntas(filtrosAplicados)}
+                            className="cursor-pointer rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                        >
+                            Reintentar
+                        </button>
+                    </div>
+                )}
 
-                    {!cargando && !error && paginaData.contenido.length === 0 && (
-                        <div className="py-10 text-center text-sm text-neutral-700">
-                            No se encontraron preguntas activas que coincidan con los
-                            filtros ingresados.
-                        </div>
-                    )}
+                {!cargando && !error && paginaData.contenido.length === 0 && (
+                    <div className="py-12 text-center text-sm text-slate-500">
+                        No se encontraron preguntas activas que coincidan con los
+                        filtros ingresados.
+                    </div>
+                )}
 
-                    {!cargando && !error && paginaData.contenido.length > 0 && (
-                        <>
-                            <ul className="divide-y divide-black/10">
-                                {paginaData.contenido.map((pregunta) => (
-                                    <li
-                                        key={pregunta.id}
-                                        className="flex items-center justify-between gap-4 py-4"
-                                    >
-                                        <div className="min-w-0 flex-1 text-xs text-[#020202] sm:text-sm">
-                                            <p>
-                                                <span className="font-medium">
-                                                    Competencia:
-                                                </span>{" "}
-                                                {pregunta.nombreCompetencia}
-                                            </p>
-                                            <p>
-                                                <span className="font-medium">Factor:</span>{" "}
-                                                {pregunta.nombreFactor}
-                                            </p>
-                                            <p>
-                                                <span className="font-medium">
-                                                    Pregunta:
-                                                </span>{" "}
-                                                <span className="font-semibold">
-                                                    {pregunta.nombre}
-                                                </span>
-                                            </p>
-                                            <p className="mt-0.5 truncate text-xs text-neutral-600">
-                                                {pregunta.enunciado}
-                                            </p>
-                                        </div>
-
-                                        <div className="flex shrink-0 items-center gap-4">
-                                            <Link
-                                                href={`/preguntas/${pregunta.id}/editar`}
-                                                aria-label={`Modificar pregunta ${pregunta.nombre}`}
-                                                title="Modificar pregunta"
-                                                className="rounded p-1.5 text-[#020202] transition-colors hover:bg-black/10"
-                                            >
-                                                <svg
-                                                    aria-hidden="true"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth={1.8}
-                                                    className="h-5 w-5"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
-                                                    />
-                                                </svg>
-                                            </Link>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleAbrirModalBaja(pregunta)}
-                                                aria-label={`Eliminar pregunta ${pregunta.nombre}`}
-                                                title="Eliminar pregunta"
-                                                className="cursor-pointer rounded p-1.5 text-red-600 transition-colors hover:bg-red-100 hover:text-red-700"
-                                            >
-                                                <svg
-                                                    aria-hidden="true"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth={1.8}
-                                                    className="h-5 w-5"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                                                    />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {paginaData.totalPaginas > 1 && (
-                                <nav
-                                    aria-label="Paginación de preguntas"
-                                    className="mt-5 flex items-center justify-center gap-2 border-t border-black/10 pt-3"
+                {!cargando && !error && paginaData.contenido.length > 0 && (
+                    <>
+                        <ul className="divide-y divide-slate-100">
+                            {paginaData.contenido.map((pregunta) => (
+                                <li
+                                    key={pregunta.id}
+                                    className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between"
                                 >
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-200/70">
+                                                {pregunta.nombreCompetencia}
+                                            </span>
+                                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                                                {pregunta.nombreFactor}
+                                            </span>
+                                        </div>
+                                        <p className="mt-2 text-sm font-semibold text-slate-900">
+                                            {pregunta.nombre}
+                                        </p>
+                                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
+                                            {pregunta.enunciado}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <Link
+                                            href={`/preguntas/${pregunta.id}/editar`}
+                                            aria-label={`Modificar pregunta ${pregunta.nombre}`}
+                                            title="Modificar pregunta"
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" />
+                                            Editar
+                                        </Link>
+
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleAbrirModalBaja(pregunta)
+                                            }
+                                            aria-label={`Eliminar pregunta ${pregunta.nombre}`}
+                                            title="Eliminar pregunta"
+                                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+
+                        {paginaData.totalPaginas > 1 && (
+                            <nav
+                                aria-label="Paginación de preguntas"
+                                className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-3 text-xs text-slate-500"
+                            >
+                                <span>
+                                    Página {paginaData.pagina + 1} de{" "}
+                                    {paginaData.totalPaginas}
+                                </span>
+                                <div className="flex items-center gap-1">
                                     <button
                                         type="button"
                                         onClick={() =>
@@ -502,9 +488,10 @@ export default function PreguntasPage() {
                                             )
                                         }
                                         disabled={paginaData.pagina === 0}
-                                        className="cursor-pointer rounded px-2 py-1 text-xs text-[#020202] hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40"
+                                        aria-label="Página anterior"
+                                        className="cursor-pointer rounded-md p-1 text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        ←
+                                        <ChevronLeft className="h-4 w-4" />
                                     </button>
 
                                     {Array.from(
@@ -514,11 +501,13 @@ export default function PreguntasPage() {
                                         <button
                                             key={nroPagina}
                                             type="button"
-                                            onClick={() => handleIrAPagina(nroPagina)}
-                                            className={`cursor-pointer h-7 w-7 rounded text-xs font-medium transition-colors ${
+                                            onClick={() =>
+                                                handleIrAPagina(nroPagina)
+                                            }
+                                            className={`h-7 min-w-7 cursor-pointer rounded-md px-2 text-xs font-medium transition ${
                                                 nroPagina === paginaData.pagina
-                                                    ? "bg-[#020202] text-[#FFFFFF]"
-                                                    : "text-[#020202] hover:bg-black/10"
+                                                    ? "bg-indigo-600 text-white shadow-2xs"
+                                                    : "text-slate-600 hover:bg-slate-200/60"
                                             }`}
                                         >
                                             {nroPagina + 1}
@@ -539,25 +528,17 @@ export default function PreguntasPage() {
                                             paginaData.pagina >=
                                             paginaData.totalPaginas - 1
                                         }
-                                        className="cursor-pointer rounded px-2 py-1 text-xs text-[#020202] hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40"
+                                        aria-label="Página siguiente"
+                                        className="cursor-pointer rounded-md p-1 text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        →
+                                        <ChevronRight className="h-4 w-4" />
                                     </button>
-                                </nav>
-                            )}
-                        </>
-                    )}
-                </section>
-
-                <div className="mt-auto flex justify-end pt-2">
-                    <Link
-                        href="/"
-                        className="rounded-md bg-[#1A365D] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
-                    >
-                        Salir
-                    </Link>
-                </div>
-            </main>
+                                </div>
+                            </nav>
+                        )}
+                    </>
+                )}
+            </section>
 
             <ModalBajaPregunta
                 preguntaPendiente={preguntaAEliminar}
@@ -568,6 +549,6 @@ export default function PreguntasPage() {
                 onConfirmar={handleConfirmarBaja}
                 onCerrarExito={handleCerrarExitoBaja}
             />
-        </div>
+        </main>
     );
 }

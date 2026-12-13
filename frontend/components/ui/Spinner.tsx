@@ -24,11 +24,11 @@ export function Spinner({
         <div
             role="status"
             aria-live="polite"
-            className={`inline-flex items-center gap-2.5 text-sm text-[#1A365D] ${className}`}
+            className={`inline-flex items-center gap-2.5 text-sm text-indigo-600 ${className}`}
         >
             <span
                 aria-hidden="true"
-                className={`inline-block animate-spin rounded-full border-[#1A365D]/25 border-t-[#1A365D] ${TAMANIOS[tamanio]}`}
+                className={`inline-block animate-spin rounded-full border-current/25 border-t-current ${TAMANIOS[tamanio]}`}
             />
             {mensaje && <span className="font-medium">{mensaje}</span>}
         </div>

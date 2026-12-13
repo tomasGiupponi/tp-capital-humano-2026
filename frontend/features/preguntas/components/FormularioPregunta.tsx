@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { OpcionRespuesta } from "@/features/opciones/types/opcion";
-import { PreguntasHeader } from "@/features/preguntas/components/PreguntasHeader";
 import {
     crearPregunta,
     listarCompetencias,
@@ -419,341 +420,351 @@ export function FormularioPregunta({
         : suma.toFixed(2);
 
     return (
-        <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
-            <PreguntasHeader
-                titulo={esEdicion ? "Modificar pregunta" : "Alta de preguntas"}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
+            <PageHeader
+                titulo={esEdicion ? "Modificar Pregunta" : "Alta de Pregunta"}
+                subtitulo={
+                    esEdicion
+                        ? "Actualizá el enunciado, la escala y la distribución de ponderaciones (suma = 10)"
+                        : "Cargá una nueva pregunta asignando competencia, factor y ponderaciones que sumen exactamente 10"
+                }
             />
 
-            <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
-                <form
-                    onSubmit={handleSubmit}
-                    noValidate
-                    className="rounded-md border-l-4 border-[#1A365D] bg-[#D9D9D9] p-6 sm:p-8 shadow-sm flex flex-col gap-6"
-                >
-                    {/* Fila superior: Competencia, Factor y Nombre de Pregunta */}
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <div>
-                            <label
-                                htmlFor="pregunta-competencia"
-                                className="mb-1.5 block text-xs font-medium text-[#020202]"
-                            >
-                                Competencia *
-                            </label>
-                            <select
-                                id="pregunta-competencia"
-                                value={codigoCompetencia}
-                                disabled={esEdicion}
-                                onChange={handleCambioCompetencia}
-                                className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-600 ${
-                                    errores.codigoCompetencia
-                                        ? "border border-red-600 focus:ring-red-600"
-                                        : "focus:ring-[#1A365D]"
-                                }`}
-                            >
-                                {esEdicion && preguntaInicial ? (
-                                    <option value={preguntaInicial.codigoCompetencia}>
-                                        {preguntaInicial.nombreCompetencia}
-                                    </option>
-                                ) : (
-                                    <>
-                                        <option value="">
-                                            Seleccionar Competencia
-                                        </option>
-                                        {competencias.map((c) => (
-                                            <option key={c.codigo} value={c.codigo}>
-                                                {c.nombre}
-                                            </option>
-                                        ))}
-                                    </>
-                                )}
-                            </select>
-                            {errores.codigoCompetencia && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {errores.codigoCompetencia}
-                                </p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label
-                                htmlFor="pregunta-factor"
-                                className="mb-1.5 block text-xs font-medium text-[#020202]"
-                            >
-                                Factor *
-                            </label>
-                            <select
-                                id="pregunta-factor"
-                                value={codigoFactor}
-                                disabled={
-                                    esEdicion ||
-                                    !codigoCompetencia ||
-                                    cargandoFactores
-                                }
-                                onChange={(e) => setCodigoFactor(e.target.value)}
-                                className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-600 ${
-                                    errores.codigoFactor
-                                        ? "border border-red-600 focus:ring-red-600"
-                                        : "focus:ring-[#1A365D]"
-                                }`}
-                            >
-                                {esEdicion && preguntaInicial ? (
-                                    <option value={preguntaInicial.codigoFactor}>
-                                        {preguntaInicial.nombreFactor}
-                                    </option>
-                                ) : (
-                                    <>
-                                        <option value="">
-                                            {cargandoFactores
-                                                ? "Cargando factores..."
-                                                : "Seleccionar Factor"}
-                                        </option>
-                                        {factores.map((f) => (
-                                            <option key={f.codigo} value={f.codigo}>
-                                                {f.nombre}
-                                            </option>
-                                        ))}
-                                    </>
-                                )}
-                            </select>
-                            {errores.codigoFactor && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {errores.codigoFactor}
-                                </p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label
-                                htmlFor="pregunta-nombre"
-                                className="mb-1.5 block text-xs font-medium text-[#020202]"
-                            >
-                                Nombre de Pregunta *
-                            </label>
-                            <input
-                                id="pregunta-nombre"
-                                type="text"
-                                value={nombre}
-                                onChange={(e) => setNombre(e.target.value)}
-                                placeholder="Ingrese Nombre"
-                                className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 ${
-                                    errores.nombre
-                                        ? "border border-red-600 focus:ring-red-600"
-                                        : "focus:ring-[#1A365D]"
-                                }`}
-                            />
-                            {errores.nombre && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {errores.nombre}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    {avisoCatalogos && (
-                        <p className="text-xs text-neutral-700">{avisoCatalogos}</p>
-                    )}
-
-                    {/* Fila principal: izquierda (Pregunta + Descripción) / derecha (Opción + Tabla ponderaciones) */}
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <div className="flex flex-col gap-5">
-                            <div>
-                                <label
-                                    htmlFor="pregunta-enunciado"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
-                                >
-                                    Pregunta *
-                                </label>
-                                <textarea
-                                    id="pregunta-enunciado"
-                                    rows={4}
-                                    value={enunciado}
-                                    onChange={(e) => setEnunciado(e.target.value)}
-                                    placeholder="Ingrese Pregunta"
-                                    className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 ${
-                                        errores.enunciado
-                                            ? "border border-red-600 focus:ring-red-600"
-                                            : "focus:ring-[#1A365D]"
-                                    }`}
-                                />
-                                {errores.enunciado && (
-                                    <p className="mt-1 text-xs text-red-600">
-                                        {errores.enunciado}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label
-                                    htmlFor="pregunta-descripcion"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
-                                >
-                                    Descripción
-                                </label>
-                                <textarea
-                                    id="pregunta-descripcion"
-                                    rows={3}
-                                    value={descripcion}
-                                    onChange={(e) => setDescripcion(e.target.value)}
-                                    placeholder="Ingrese la Descripción"
-                                    className="w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#1A365D]"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="flex flex-col gap-4">
-                            <div>
-                                <label
-                                    htmlFor="pregunta-opcion"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
-                                >
-                                    Opción de Respuesta *
-                                </label>
-                                <select
-                                    id="pregunta-opcion"
-                                    value={codigoOpcionRespuesta}
-                                    onChange={handleCambioOpcion}
-                                    className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] focus:outline-none focus:ring-2 ${
-                                        errores.codigoOpcionRespuesta
-                                            ? "border border-red-600 focus:ring-red-600"
-                                            : "focus:ring-[#1A365D]"
-                                    }`}
-                                >
+            <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-8 flex flex-col gap-6"
+            >
+                {/* Fila superior: Competencia, Factor y Nombre de Pregunta */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                        <label
+                            htmlFor="pregunta-competencia"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Competencia <span className="text-rose-600">*</span>
+                        </label>
+                        <select
+                            id="pregunta-competencia"
+                            value={codigoCompetencia}
+                            disabled={esEdicion}
+                            onChange={handleCambioCompetencia}
+                            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
+                                errores.codigoCompetencia
+                                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                    : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                            }`}
+                        >
+                            {esEdicion && preguntaInicial ? (
+                                <option value={preguntaInicial.codigoCompetencia}>
+                                    {preguntaInicial.nombreCompetencia}
+                                </option>
+                            ) : (
+                                <>
                                     <option value="">
-                                        Seleccione Opción de Respuesta
+                                        Seleccionar Competencia
                                     </option>
-                                    {opciones.map((op) => (
-                                        <option key={op.codigo} value={op.codigo}>
-                                            {op.nombre}
+                                    {competencias.map((c) => (
+                                        <option key={c.codigo} value={c.codigo}>
+                                            {c.nombre}
                                         </option>
                                     ))}
-                                </select>
-                                {errores.codigoOpcionRespuesta && (
-                                    <p className="mt-1 text-xs text-red-600">
-                                        {errores.codigoOpcionRespuesta}
-                                    </p>
-                                )}
-                            </div>
-
-                            {filas.length > 0 && (
-                                <div className="rounded-md bg-[#DFDFDF] p-3 border-l-4 border-[#1A365D] shadow-xs">
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full border-collapse text-xs sm:text-sm">
-                                            <thead>
-                                                <tr className="border-b border-black/20 text-left text-neutral-700">
-                                                    <th className="py-2 px-2 font-semibold w-16">
-                                                        Orden
-                                                    </th>
-                                                    <th className="py-2 px-2 font-semibold">
-                                                        DESCRIPCIÓN
-                                                    </th>
-                                                    <th className="py-2 px-2 font-semibold w-32">
-                                                        PONDERACIÓN
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-black/15">
-                                                {filas.map((fila) => {
-                                                    const errorFila =
-                                                        errores.filas[
-                                                            fila.idValorOpcion
-                                                        ];
-                                                    return (
-                                                        <tr key={fila.idValorOpcion}>
-                                                            <td className="py-2 px-2 text-neutral-700">
-                                                                {fila.orden}
-                                                            </td>
-                                                            <td className="py-2 px-2 text-[#020202]">
-                                                                {fila.descripcion}
-                                                            </td>
-                                                            <td className="py-2 px-2">
-                                                                <input
-                                                                    type="number"
-                                                                    min={0}
-                                                                    max={10}
-                                                                    step="0.5"
-                                                                    aria-label={`Ponderación para ${fila.descripcion}`}
-                                                                    value={
-                                                                        fila.ponderacion
-                                                                    }
-                                                                    onChange={(e) =>
-                                                                        handleCambioPonderacion(
-                                                                            fila.idValorOpcion,
-                                                                            e
-                                                                                .target
-                                                                                .value
-                                                                        )
-                                                                    }
-                                                                    className={`w-full rounded bg-[#FFFFFF] px-2.5 py-1 text-sm text-[#020202] focus:outline-none focus:ring-2 ${
-                                                                        errorFila
-                                                                            ? "border border-red-600 focus:ring-red-600"
-                                                                            : "focus:ring-[#1A365D]"
-                                                                    }`}
-                                                                />
-                                                                {errorFila && (
-                                                                    <p className="mt-0.5 text-[11px] text-red-600">
-                                                                        {errorFila}
-                                                                    </p>
-                                                                )}
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    {/* Indicador en vivo de suma = 10 */}
-                                    <div
-                                        aria-live="polite"
-                                        className={`mt-3 flex items-center justify-between rounded border-l-4 px-3 py-2 text-xs font-semibold ${
-                                            sumaEsDiez
-                                                ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                                                : "border-red-600 bg-red-50 text-red-800"
-                                        }`}
-                                    >
-                                        <span>
-                                            Suma actual: {sumaFormateada} / 10
-                                        </span>
-                                        <span>
-                                            {sumaEsDiez
-                                                ? "Correcto"
-                                                : "Debe sumar 10"}
-                                        </span>
-                                    </div>
-
-                                    {errores.ponderaciones && (
-                                        <p className="mt-2 text-xs font-medium text-red-600">
-                                            {errores.ponderaciones}
-                                        </p>
-                                    )}
-                                </div>
+                                </>
                             )}
+                        </select>
+                        {errores.codigoCompetencia && (
+                            <p className="mt-1 text-xs text-rose-600">
+                                {errores.codigoCompetencia}
+                            </p>
+                        )}
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="pregunta-factor"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Factor <span className="text-rose-600">*</span>
+                        </label>
+                        <select
+                            id="pregunta-factor"
+                            value={codigoFactor}
+                            disabled={
+                                esEdicion ||
+                                !codigoCompetencia ||
+                                cargandoFactores
+                            }
+                            onChange={(e) => setCodigoFactor(e.target.value)}
+                            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${
+                                errores.codigoFactor
+                                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                    : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                            }`}
+                        >
+                            {esEdicion && preguntaInicial ? (
+                                <option value={preguntaInicial.codigoFactor}>
+                                    {preguntaInicial.nombreFactor}
+                                </option>
+                            ) : (
+                                <>
+                                    <option value="">
+                                        {cargandoFactores
+                                            ? "Cargando factores..."
+                                            : "Seleccionar Factor"}
+                                    </option>
+                                    {factores.map((f) => (
+                                        <option key={f.codigo} value={f.codigo}>
+                                            {f.nombre}
+                                        </option>
+                                    ))}
+                                </>
+                            )}
+                        </select>
+                        {errores.codigoFactor && (
+                            <p className="mt-1 text-xs text-rose-600">
+                                {errores.codigoFactor}
+                            </p>
+                        )}
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="pregunta-nombre"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Nombre de Pregunta{" "}
+                            <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                            id="pregunta-nombre"
+                            type="text"
+                            value={nombre}
+                            onChange={(e) => setNombre(e.target.value)}
+                            placeholder="Ingrese Nombre"
+                            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                errores.nombre
+                                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                    : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                            }`}
+                        />
+                        {errores.nombre && (
+                            <p className="mt-1 text-xs text-rose-600">
+                                {errores.nombre}
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                {avisoCatalogos && (
+                    <p className="text-xs text-amber-700">{avisoCatalogos}</p>
+                )}
+
+                {/* Fila principal: izquierda (Enunciado + Descripción) / derecha (Opción + Tabla ponderaciones) */}
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="flex flex-col gap-5">
+                        <div>
+                            <label
+                                htmlFor="pregunta-enunciado"
+                                className="mb-1.5 block text-xs font-medium text-slate-700"
+                            >
+                                Enunciado de la Pregunta{" "}
+                                <span className="text-rose-600">*</span>
+                            </label>
+                            <textarea
+                                id="pregunta-enunciado"
+                                rows={4}
+                                value={enunciado}
+                                onChange={(e) => setEnunciado(e.target.value)}
+                                placeholder="Escriba el enunciado que verá el candidato..."
+                                className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                    errores.enunciado
+                                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                        : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                                }`}
+                            />
+                            {errores.enunciado && (
+                                <p className="mt-1 text-xs text-rose-600">
+                                    {errores.enunciado}
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label
+                                htmlFor="pregunta-descripcion"
+                                className="mb-1.5 block text-xs font-medium text-slate-700"
+                            >
+                                Descripción / Aclaración (opcional)
+                            </label>
+                            <textarea
+                                id="pregunta-descripcion"
+                                rows={3}
+                                value={descripcion}
+                                onChange={(e) => setDescripcion(e.target.value)}
+                                placeholder="Información adicional o contexto..."
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                            />
                         </div>
                     </div>
 
-                    {/* Errores globales sin tapar campos ni botones */}
-                    {errores.resumen.length > 0 && (
-                        <div
-                            role="alert"
-                            className="rounded-md border-l-4 border-red-600 bg-[#FFFFFF] px-4 py-3 text-xs text-red-700 shadow-xs"
-                        >
-                            <p className="flex items-center gap-1.5 font-semibold text-red-600">
-                                <span aria-hidden="true">⚠</span>
-                                <span>Completar campos obligatorios y validaciones:</span>
-                            </p>
-                            <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-                                {errores.resumen.map((item) => (
-                                    <li key={item}>{item}</li>
+                    <div className="flex flex-col gap-4">
+                        <div>
+                            <label
+                                htmlFor="pregunta-opcion"
+                                className="mb-1.5 block text-xs font-medium text-slate-700"
+                            >
+                                Opción de Respuesta{" "}
+                                <span className="text-rose-600">*</span>
+                            </label>
+                            <select
+                                id="pregunta-opcion"
+                                value={codigoOpcionRespuesta}
+                                onChange={handleCambioOpcion}
+                                className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                    errores.codigoOpcionRespuesta
+                                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                        : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                                }`}
+                            >
+                                <option value="">
+                                    Seleccione Opción de Respuesta
+                                </option>
+                                {opciones.map((op) => (
+                                    <option key={op.codigo} value={op.codigo}>
+                                        {op.nombre}
+                                    </option>
                                 ))}
-                            </ul>
+                            </select>
+                            {errores.codigoOpcionRespuesta && (
+                                <p className="mt-1 text-xs text-rose-600">
+                                    {errores.codigoOpcionRespuesta}
+                                </p>
+                            )}
                         </div>
-                    )}
 
-                    {errorServidor && (
-                        <div
-                            role="alert"
-                            className="rounded-md border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800"
-                        >
+                        {filas.length > 0 && (
+                            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse text-xs sm:text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                <th className="py-2 px-2 w-14">
+                                                    Orden
+                                                </th>
+                                                <th className="py-2 px-2">
+                                                    Descripción
+                                                </th>
+                                                <th className="py-2 px-2 w-28">
+                                                    Ponderación
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-200/70">
+                                            {filas.map((fila) => {
+                                                const errorFila =
+                                                    errores.filas[
+                                                        fila.idValorOpcion
+                                                    ];
+                                                return (
+                                                    <tr key={fila.idValorOpcion}>
+                                                        <td className="py-2.5 px-2 font-mono text-xs text-slate-500">
+                                                            {fila.orden}
+                                                        </td>
+                                                        <td className="py-2.5 px-2 font-medium text-slate-800">
+                                                            {fila.descripcion}
+                                                        </td>
+                                                        <td className="py-2.5 px-2">
+                                                            <input
+                                                                type="number"
+                                                                min={0}
+                                                                max={10}
+                                                                step="0.5"
+                                                                aria-label={`Ponderación para ${fila.descripcion}`}
+                                                                value={
+                                                                    fila.ponderacion
+                                                                }
+                                                                onChange={(e) =>
+                                                                    handleCambioPonderacion(
+                                                                        fila.idValorOpcion,
+                                                                        e.target
+                                                                            .value
+                                                                    )
+                                                                }
+                                                                className={`w-full rounded-lg border bg-white px-2.5 py-1.5 font-mono text-sm text-slate-900 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                                                    errorFila
+                                                                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                                                        : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                                                                }`}
+                                                            />
+                                                            {errorFila && (
+                                                                <p className="mt-0.5 text-[11px] text-rose-600">
+                                                                    {errorFila}
+                                                                </p>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* Indicador en vivo de suma = 10 */}
+                                <div
+                                    aria-live="polite"
+                                    className={`mt-3.5 flex items-center justify-between rounded-lg border px-3.5 py-2 text-xs font-semibold ${
+                                        sumaEsDiez
+                                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                            : "border-rose-200 bg-rose-50 text-rose-800"
+                                    }`}
+                                >
+                                    <span>
+                                        Suma actual: {sumaFormateada} / 10
+                                    </span>
+                                    <span>
+                                        {sumaEsDiez
+                                            ? "Correcto"
+                                            : "Debe sumar 10"}
+                                    </span>
+                                </div>
+
+                                {errores.ponderaciones && (
+                                    <p className="mt-2 text-xs font-medium text-rose-600">
+                                        {errores.ponderaciones}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Errores globales */}
+                {errores.resumen.length > 0 && (
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs text-rose-800"
+                    >
+                        <p className="flex items-center gap-1.5 font-semibold text-rose-700">
+                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            <span>
+                                Completar campos obligatorios y validaciones:
+                            </span>
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-0.5 pl-6">
+                            {errores.resumen.map((item) => (
+                                <li key={item}>{item}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {errorServidor && (
+                    <div
+                        role="alert"
+                        className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800"
+                    >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                        <div>
                             <p className="font-semibold">
                                 No se pudo guardar la pregunta
                             </p>
@@ -761,27 +772,27 @@ export function FormularioPregunta({
                                 {errorServidor}
                             </p>
                         </div>
-                    )}
-
-                    {/* Botones inferiores */}
-                    <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-                        <Link
-                            href="/preguntas"
-                            className="rounded-md bg-[#020202] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800"
-                        >
-                            Cancelar
-                        </Link>
-
-                        <button
-                            type="submit"
-                            disabled={enviando}
-                            className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            {enviando ? "Guardando..." : "Aceptar"}
-                        </button>
                     </div>
-                </form>
-            </main>
+                )}
+
+                {/* Botones inferiores */}
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-5">
+                    <Link
+                        href="/preguntas"
+                        className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                    >
+                        Cancelar
+                    </Link>
+
+                    <button
+                        type="submit"
+                        disabled={enviando}
+                        className="cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                        {enviando ? "Guardando..." : "Aceptar"}
+                    </button>
+                </div>
+            </form>
 
             {/* Modal de éxito post-alta (CU 21) o post-modificación (CU 22) */}
             {preguntaGuardada && (
@@ -789,23 +800,27 @@ export function FormularioPregunta({
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="modal-pregunta-exito-titulo"
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
                 >
-                    <div className="w-full max-w-md rounded-md border-2 border-[#1A365D] bg-[#DFDFDF] p-8 text-center shadow-xl">
+                    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl">
+                        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                            <CheckCircle2 className="h-6 w-6" />
+                        </span>
+
                         {esEdicion ? (
                             <>
                                 <p
                                     id="modal-pregunta-exito-titulo"
-                                    className="text-base font-medium text-[#1A365D] sm:text-lg"
+                                    className="mt-4 text-base font-semibold text-slate-900"
                                 >
                                     La operación ha culminado con éxito
                                 </p>
 
-                                <div className="mt-7 flex justify-center">
+                                <div className="mt-6 flex justify-center">
                                     <button
                                         type="button"
                                         onClick={() => router.push("/preguntas")}
-                                        className="cursor-pointer rounded-md bg-[#1A365D] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
+                                        className="cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                                     >
                                         Aceptar
                                     </button>
@@ -815,20 +830,20 @@ export function FormularioPregunta({
                             <>
                                 <p
                                     id="modal-pregunta-exito-titulo"
-                                    className="text-base font-medium text-[#1A365D] sm:text-lg"
+                                    className="mt-4 text-base font-semibold text-slate-900"
                                 >
                                     La pregunta &ldquo;{preguntaGuardada.nombre}
                                     &rdquo; se ha cargado correctamente.
                                 </p>
-                                <p className="mt-4 text-sm font-medium text-[#1A365D]">
+                                <p className="mt-2 text-sm text-slate-600">
                                     ¿Desea cargar otra pregunta?
                                 </p>
 
-                                <div className="mt-7 flex items-center justify-center gap-12">
+                                <div className="mt-6 flex items-center justify-center gap-3">
                                     <button
                                         type="button"
                                         onClick={() => router.push("/preguntas")}
-                                        className="cursor-pointer rounded-md bg-[#020202] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800"
+                                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
                                     >
                                         No
                                     </button>
@@ -836,7 +851,7 @@ export function FormularioPregunta({
                                     <button
                                         type="button"
                                         onClick={resetearParaOtra}
-                                        className="cursor-pointer rounded-md bg-[#1A365D] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
+                                        className="cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                                     >
                                         Sí
                                     </button>
@@ -846,6 +861,6 @@ export function FormularioPregunta({
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     );
 }

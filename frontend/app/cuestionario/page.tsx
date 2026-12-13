@@ -1,7 +1,23 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, {
+    Suspense,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+    ArrowRight,
+    CheckCircle2,
+    Clock,
+    KeyRound,
+    Layers,
+    ShieldCheck,
+    User,
+} from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 import { AlertaBloqueoCuestionario } from "@/features/cuestionario/components/AlertaBloqueoCuestionario";
 import { CuestionarioHeader } from "@/features/cuestionario/components/CuestionarioHeader";
 import { WizardBloque } from "@/features/cuestionario/components/WizardBloque";
@@ -28,11 +44,11 @@ function formatearSegundos(segundosTotales: number): string {
 
 function CargandoCuestionarioShell() {
     return (
-        <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
-            <CuestionarioHeader titulo="Completar cuestionario" />
-            <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
-                <div className="rounded-md border-l-4 border-[#1A365D] bg-[#DFDFDF] p-8 text-center text-sm text-neutral-700 shadow-sm">
-                    Preparando portal de evaluación...
+        <div className="flex flex-1 flex-col">
+            <CuestionarioHeader titulo="Completar Cuestionario" />
+            <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
+                <div className="rounded-xl border border-slate-200/90 bg-white p-10 text-center shadow-2xs">
+                    <Spinner mensaje="Preparando portal de evaluación..." />
                 </div>
             </main>
         </div>
@@ -46,17 +62,26 @@ function CuestionarioContenido() {
 
     const [claveInput, setClaveInput] = useState(claveQuery);
     const [etapa, setEtapa] = useState<EtapaPantalla>("INGRESO");
-    const [sesion, setSesion] = useState<InicioCuestionarioResponse | null>(null);
-    const [bloqueActual, setBloqueActual] = useState<BloqueCuestionario | null>(null);
+    const [sesion, setSesion] = useState<InicioCuestionarioResponse | null>(
+        null
+    );
+    const [bloqueActual, setBloqueActual] =
+        useState<BloqueCuestionario | null>(null);
     const [bloquesContestados, setBloquesContestados] = useState(0);
     const [tiempoRestanteSegundos, setTiempoRestanteSegundos] = useState(0);
-    const [resultadoFinal, setResultadoFinal] = useState<RespuestaBloqueResponse | null>(null);
+    const [resultadoFinal, setResultadoFinal] =
+        useState<RespuestaBloqueResponse | null>(null);
 
     const [cargando, setCargando] = useState(false);
     const [enviandoBloque, setEnviandoBloque] = useState(false);
-    const [errorValidacionLocal, setErrorValidacionLocal] = useState<string | null>(null);
-    const [errorBloqueo, setErrorBloqueo] = useState<ErrorIngresoCuestionario | null>(null);
-    const [errorEnvioBloque, setErrorEnvioBloque] = useState<string | null>(null);
+    const [errorValidacionLocal, setErrorValidacionLocal] = useState<
+        string | null
+    >(null);
+    const [errorBloqueo, setErrorBloqueo] =
+        useState<ErrorIngresoCuestionario | null>(null);
+    const [errorEnvioBloque, setErrorEnvioBloque] = useState<string | null>(
+        null
+    );
 
     // Evita ejecutar dos veces POST /iniciar en modo estricto de React cuando viene ?clave=...
     const claveAutoProcesadaRef = useRef<string | null>(null);
@@ -69,11 +94,15 @@ function CuestionarioContenido() {
         setErrorEnvioBloque(null);
 
         if (!normalizada) {
-            setErrorValidacionLocal("Ingresá la clave de acceso de tu cuestionario.");
+            setErrorValidacionLocal(
+                "Ingresá la clave de acceso de tu cuestionario."
+            );
             return;
         }
         if (normalizada.length < 8 || normalizada.length > 10) {
-            setErrorValidacionLocal("La clave del cuestionario debe tener entre 8 y 10 caracteres.");
+            setErrorValidacionLocal(
+                "La clave del cuestionario debe tener entre 8 y 10 caracteres."
+            );
             return;
         }
 
@@ -215,41 +244,55 @@ function CuestionarioContenido() {
     };
 
     return (
-        <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
+        <div className="flex flex-1 flex-col">
             <CuestionarioHeader
-                titulo="Completar cuestionario"
+                titulo="Completar Cuestionario"
                 subtitulo={
                     sesion?.nombrePuesto
                         ? `Puesto evaluado: ${sesion.nombrePuesto}${
-                              sesion.empresaPuesto ? ` · ${sesion.empresaPuesto}` : ""
+                              sesion.empresaPuesto
+                                  ? ` · ${sesion.empresaPuesto}`
+                                  : ""
                           }`
                         : "Portal de evaluación de competencias para candidatos"
                 }
                 nombreCandidato={sesion?.nombreCompletoCandidato}
             />
 
-            <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-8 flex flex-col gap-6">
+            <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 flex flex-col gap-6">
                 {/* Paso 1: Pantalla para ingresar la clave del cuestionario */}
                 {etapa === "INGRESO" && (
                     <section
                         aria-label="Ingreso al cuestionario"
-                        className="mx-auto w-full max-w-xl rounded-md border-l-4 border-[#1A365D] bg-[#D9D9D9] p-6 shadow-sm"
+                        className="mx-auto mt-4 w-full max-w-xl rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8"
                     >
-                        <h2 className="text-lg font-semibold text-[#020202]">
-                            Acceso con clave de evaluación
-                        </h2>
-                        <p className="mt-1 text-xs text-neutral-700">
-                            Ingresá la clave alfanumérica de 8 caracteres provista por la consultora para
-                            iniciar o retomar tu evaluación.
-                        </p>
+                        <div className="flex items-start gap-3.5">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                                <KeyRound className="h-5 w-5" />
+                            </span>
+                            <div>
+                                <h2 className="text-base font-semibold text-slate-900">
+                                    Acceso con clave de evaluación
+                                </h2>
+                                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                                    Ingresá la clave alfanumérica de 8 caracteres
+                                    provista por la consultora para iniciar o retomar
+                                    tu evaluación.
+                                </p>
+                            </div>
+                        </div>
 
-                        <form onSubmit={handleSubmitClave} className="mt-5 flex flex-col gap-4">
+                        <form
+                            onSubmit={handleSubmitClave}
+                            className="mt-6 flex flex-col gap-4"
+                        >
                             <div>
                                 <label
                                     htmlFor="clave-cuestionario"
-                                    className="mb-1.5 block text-xs font-medium text-[#020202]"
+                                    className="mb-1.5 block text-xs font-medium text-slate-700"
                                 >
-                                    Clave del cuestionario <span className="text-red-700">*</span>
+                                    Clave del cuestionario{" "}
+                                    <span className="text-rose-600">*</span>
                                 </label>
                                 <input
                                     id="clave-cuestionario"
@@ -258,14 +301,16 @@ function CuestionarioContenido() {
                                     autoComplete="off"
                                     value={claveInput}
                                     onChange={(e) => {
-                                        setClaveInput(e.target.value.toUpperCase());
+                                        setClaveInput(
+                                            e.target.value.toUpperCase()
+                                        );
                                         setErrorValidacionLocal(null);
                                     }}
                                     placeholder="Ej: ACTIVO01"
-                                    className="w-full rounded-md bg-[#FFFFFF] px-3 py-2.5 font-mono text-sm tracking-widest text-[#020202] uppercase placeholder:font-sans placeholder:tracking-normal placeholder:text-neutral-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1A365D]"
+                                    className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm tracking-widest text-slate-900 uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                                 />
                                 {errorValidacionLocal && (
-                                    <p className="mt-1.5 text-xs font-medium text-red-700">
+                                    <p className="mt-1.5 text-xs font-medium text-rose-600">
                                         {errorValidacionLocal}
                                     </p>
                                 )}
@@ -276,19 +321,13 @@ function CuestionarioContenido() {
                                     motivo={errorBloqueo.motivo}
                                     titulo={errorBloqueo.titulo}
                                     mensaje={errorBloqueo.message}
-                                    estadoResultante={errorBloqueo.estadoResultante}
+                                    estadoResultante={
+                                        errorBloqueo.estadoResultante
+                                    }
                                 />
                             )}
 
-                            <div className="flex flex-wrap items-center gap-3 pt-1">
-                                <button
-                                    type="submit"
-                                    disabled={cargando}
-                                    className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948] disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    {cargando ? "Validando acceso..." : "Ingresar al cuestionario"}
-                                </button>
-
+                            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
                                 {(claveInput || errorBloqueo) && (
                                     <button
                                         type="button"
@@ -301,11 +340,24 @@ function CuestionarioContenido() {
                                                 router.replace("/cuestionario");
                                             }
                                         }}
-                                        className="cursor-pointer rounded-md bg-[#020202] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                                     >
                                         Limpiar
                                     </button>
                                 )}
+
+                                <button
+                                    type="submit"
+                                    disabled={cargando}
+                                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    <span>
+                                        {cargando
+                                            ? "Validando acceso..."
+                                            : "Ingresar al cuestionario"}
+                                    </span>
+                                    <ArrowRight className="h-4 w-4" />
+                                </button>
                             </div>
                         </form>
                     </section>
@@ -315,90 +367,116 @@ function CuestionarioContenido() {
                 {etapa === "INSTRUCCIONES" && sesion && bloqueActual && (
                     <section
                         aria-label="Instrucciones del cuestionario"
-                        className="rounded-md border-l-4 border-[#1A365D] bg-[#D9D9D9] p-6 shadow-sm flex flex-col gap-5"
+                        className="flex flex-col gap-5"
                     >
-                        <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-wide text-[#1A365D]">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
                                     Instrucciones previas a la resolución
                                 </p>
-                                <h2 className="mt-0.5 text-xl font-semibold text-[#020202]">
+                                <h2 className="mt-1 text-xl font-bold text-slate-900">
                                     {bloquesContestados > 0
                                         ? "Retomar evaluación en curso"
                                         : "Bienvenido/a a su evaluación de competencias"}
                                 </h2>
                             </div>
-                            <span className="rounded bg-[#1A365D] px-3 py-1 text-xs font-semibold text-[#FFFFFF]">
+                            <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/70">
                                 Clave: {sesion.clave} · {sesion.estado}
                             </span>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <div className="rounded-md bg-[#FFFFFF] p-3.5 shadow-xs">
-                                <p className="text-[11px] text-neutral-500">Candidato</p>
-                                <p className="mt-0.5 text-sm font-semibold text-[#020202]">
+                        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                                <div className="flex items-center justify-between text-xs text-slate-500">
+                                    <span>Candidato</span>
+                                    <User className="h-4 w-4 text-slate-400" />
+                                </div>
+                                <p className="mt-1.5 text-sm font-semibold text-slate-900">
                                     {sesion.nombreCompletoCandidato || "—"}
                                 </p>
                                 {sesion.documentoCandidato && (
-                                    <p className="text-xs text-neutral-600">
+                                    <p className="mt-0.5 font-mono text-xs text-slate-500">
                                         {sesion.documentoCandidato}
                                     </p>
                                 )}
                             </div>
 
-                            <div className="rounded-md bg-[#FFFFFF] p-3.5 shadow-xs">
-                                <p className="text-[11px] text-neutral-500">Tiempo restante</p>
-                                <p className="mt-0.5 font-mono text-base font-semibold text-[#1A365D]">
-                                    {formatearSegundos(tiempoRestanteSegundos)} min
+                            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 shadow-2xs">
+                                <div className="flex items-center justify-between text-xs text-indigo-700">
+                                    <span>Tiempo restante</span>
+                                    <Clock className="h-4 w-4 text-indigo-500" />
+                                </div>
+                                <p className="mt-1.5 font-mono text-base font-bold text-indigo-700">
+                                    {formatearSegundos(tiempoRestanteSegundos)}{" "}
+                                    min
                                 </p>
-                                <p className="text-xs text-neutral-600">
+                                <p className="mt-0.5 text-xs text-slate-500">
                                     Máximo: {sesion.tiempoMaximoMinutos} minutos
                                 </p>
                             </div>
 
-                            <div className="rounded-md bg-[#FFFFFF] p-3.5 shadow-xs">
-                                <p className="text-[11px] text-neutral-500">Accesos registrados</p>
-                                <p className="mt-0.5 text-base font-semibold text-[#020202]">
-                                    {sesion.cantidadAccesos} de {sesion.maximoAccesos}
+                            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                                <div className="flex items-center justify-between text-xs text-slate-500">
+                                    <span>Accesos registrados</span>
+                                    <ShieldCheck className="h-4 w-4 text-slate-400" />
+                                </div>
+                                <p className="mt-1.5 text-base font-bold text-slate-900">
+                                    {sesion.cantidadAccesos} de{" "}
+                                    {sesion.maximoAccesos}
                                 </p>
-                                <p className="text-xs text-neutral-600">
+                                <p className="mt-0.5 text-xs text-slate-500">
                                     Ingresos permitidos
                                 </p>
                             </div>
 
-                            <div className="rounded-md bg-[#FFFFFF] p-3.5 shadow-xs">
-                                <p className="text-[11px] text-neutral-500">Progreso actual</p>
-                                <p className="mt-0.5 text-base font-semibold text-[#020202]">
-                                    Bloque {bloqueActual.nroBloque} de {sesion.totalBloques}
+                            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                                <div className="flex items-center justify-between text-xs text-slate-500">
+                                    <span>Progreso actual</span>
+                                    <Layers className="h-4 w-4 text-slate-400" />
+                                </div>
+                                <p className="mt-1.5 text-base font-bold text-slate-900">
+                                    Bloque {bloqueActual.nroBloque} de{" "}
+                                    {sesion.totalBloques}
                                 </p>
-                                <p className="text-xs text-neutral-600">
+                                <p className="mt-0.5 text-xs text-slate-500">
                                     {bloquesContestados} bloque(s) completado(s)
                                 </p>
                             </div>
                         </div>
 
-                        <div className="rounded-md bg-[#FFFFFF] p-5 shadow-xs">
-                            <h3 className="text-sm font-semibold text-[#1A365D]">
+                        <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+                            <h3 className="text-sm font-semibold text-slate-900">
                                 Lea atentamente antes de continuar
                             </h3>
-                            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-neutral-800">
+                            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
                                 {sesion.instrucciones}
                             </p>
-                            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-xs text-neutral-700">
+                            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-xs text-slate-600">
                                 <li>
                                     El cuestionario se presenta dividido en{" "}
-                                    <strong>{sesion.totalBloques} bloques</strong> secuenciales.
+                                    <strong className="text-slate-900">
+                                        {sesion.totalBloques} bloques
+                                    </strong>{" "}
+                                    secuenciales.
                                 </li>
                                 <li>
-                                    Es obligatorio responder todas las preguntas del bloque actual para
-                                    avanzar, y <strong>no es posible retroceder</strong> a bloques ya
-                                    contestados.
+                                    Es obligatorio responder todas las preguntas
+                                    del bloque actual para avanzar, y{" "}
+                                    <strong className="text-slate-900">
+                                        no es posible retroceder
+                                    </strong>{" "}
+                                    a bloques ya contestados.
                                 </li>
                                 <li>
                                     Dispone de un máximo de{" "}
-                                    <strong>{sesion.maximoAccesos} accesos</strong> dentro de la ventana de{" "}
-                                    <strong>{sesion.tiempoMaximoMinutos} minutos</strong> desde su primer
-                                    ingreso.
+                                    <strong className="text-slate-900">
+                                        {sesion.maximoAccesos} accesos
+                                    </strong>{" "}
+                                    dentro de la ventana de{" "}
+                                    <strong className="text-slate-900">
+                                        {sesion.tiempoMaximoMinutos} minutos
+                                    </strong>{" "}
+                                    desde su primer ingreso.
                                 </li>
                             </ul>
                         </div>
@@ -407,18 +485,21 @@ function CuestionarioContenido() {
                             <button
                                 type="button"
                                 onClick={handleReiniciarPortal}
-                                className="cursor-pointer rounded-md bg-[#020202] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800"
+                                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
                             >
                                 Cancelar
                             </button>
                             <button
                                 type="button"
                                 onClick={handleAceptarInstrucciones}
-                                className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
+                                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                             >
-                                {bloquesContestados > 0
-                                    ? `Aceptar y continuar al Bloque ${bloqueActual.nroBloque}`
-                                    : "Aceptar y comenzar"}
+                                <span>
+                                    {bloquesContestados > 0
+                                        ? `Aceptar y continuar al Bloque ${bloqueActual.nroBloque}`
+                                        : "Aceptar y comenzar"}
+                                </span>
+                                <ArrowRight className="h-4 w-4" />
                             </button>
                         </div>
                     </section>
@@ -441,75 +522,69 @@ function CuestionarioContenido() {
                 {etapa === "FINALIZADO" && sesion && resultadoFinal && (
                     <section
                         aria-label="Confirmación de envío de cuestionario"
-                        className="mx-auto w-full max-w-xl rounded-md border-l-4 border-emerald-700 bg-[#DFDFDF] p-6 shadow-sm flex flex-col gap-5"
+                        className="mx-auto mt-4 w-full max-w-xl rounded-2xl border border-emerald-200 bg-white p-7 text-center shadow-sm flex flex-col items-center gap-4"
                     >
-                        <div className="rounded-md bg-[#FFFFFF] p-6 shadow-xs text-center flex flex-col items-center gap-3">
-                            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-                                <svg
-                                    aria-hidden="true"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth={2.2}
-                                    className="h-6 w-6"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="m4.5 12.75 6 6 9-13.5"
-                                    />
-                                </svg>
-                            </span>
+                        <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                            <CheckCircle2 className="h-7 w-7" />
+                        </span>
 
-                            <h2 className="text-xl font-semibold text-[#020202]">
+                        <div>
+                            <h2 className="text-xl font-bold text-slate-900">
                                 Cuestionario enviado exitosamente
                             </h2>
-                            <p className="text-sm text-neutral-700">
-                                {resultadoFinal.mensaje} Sus respuestas fueron registradas y los
-                                resultados quedaron disponibles para el equipo consultor.
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                                {resultadoFinal.mensaje} Sus respuestas fueron
+                                registradas y los resultados quedaron disponibles
+                                para el equipo consultor.
                             </p>
+                        </div>
 
-                            <div className="mt-2 w-full rounded-md bg-neutral-50 p-4 text-left text-xs text-neutral-700 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <div>
-                                    <span className="text-neutral-500">Clave:</span>{" "}
-                                    <strong className="font-mono text-[#020202]">
-                                        {resultadoFinal.clave}
-                                    </strong>
-                                </div>
-                                <div>
-                                    <span className="text-neutral-500">Estado:</span>{" "}
-                                    <strong className="text-emerald-800">
-                                        {resultadoFinal.estado}
-                                    </strong>
-                                </div>
-                                <div>
-                                    <span className="text-neutral-500">Bloques completados:</span>{" "}
-                                    <strong className="text-[#020202]">
-                                        {resultadoFinal.bloquesContestados} de{" "}
-                                        {resultadoFinal.totalBloques}
-                                    </strong>
-                                </div>
-                                <div>
-                                    <span className="text-neutral-500">Puesto:</span>{" "}
-                                    <strong className="text-[#020202]">
-                                        {sesion.nombrePuesto ?? "—"}
-                                    </strong>
-                                </div>
+                        <div className="mt-1 w-full rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-left text-xs text-slate-600 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <div>
+                                <span className="text-slate-400 block">
+                                    Clave
+                                </span>
+                                <strong className="font-mono text-slate-900">
+                                    {resultadoFinal.clave}
+                                </strong>
+                            </div>
+                            <div>
+                                <span className="text-slate-400 block">
+                                    Estado
+                                </span>
+                                <strong className="text-emerald-700">
+                                    {resultadoFinal.estado}
+                                </strong>
+                            </div>
+                            <div>
+                                <span className="text-slate-400 block">
+                                    Bloques completados
+                                </span>
+                                <strong className="text-slate-900">
+                                    {resultadoFinal.bloquesContestados} de{" "}
+                                    {resultadoFinal.totalBloques}
+                                </strong>
+                            </div>
+                            <div>
+                                <span className="text-slate-400 block">
+                                    Puesto
+                                </span>
+                                <strong className="text-slate-900">
+                                    {sesion.nombrePuesto ?? "—"}
+                                </strong>
                             </div>
                         </div>
 
-                        <div className="flex justify-center">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setClaveInput("");
-                                    handleReiniciarPortal();
-                                }}
-                                className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
-                            >
-                                Volver al portal de ingreso
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setClaveInput("");
+                                handleReiniciarPortal();
+                            }}
+                            className="mt-2 cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
+                        >
+                            Volver al portal de ingreso
+                        </button>
                     </section>
                 )}
             </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type {
     BajaPreguntaResponse,
     PreguntaResumen,
@@ -50,24 +51,29 @@ export function ModalBajaPregunta({
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-baja-pregunta-titulo"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
         >
-            <div className="w-full max-w-md rounded-md border-2 border-[#1A365D] bg-[#DFDFDF] p-8 text-center shadow-xl">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl">
                 {bajaConfirmada ? (
                     <>
+                        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                            <CheckCircle2 className="h-6 w-6" />
+                        </span>
+
                         <p
                             id="modal-baja-pregunta-titulo"
-                            className="text-base font-medium text-[#1A365D] sm:text-lg"
+                            className="mt-4 text-base font-semibold text-slate-900"
                         >
-                            Los datos de la Pregunta &ldquo;{bajaConfirmada.nombre}
-                            &rdquo; han sido eliminados del sistema
+                            Los datos de la Pregunta &ldquo;
+                            {bajaConfirmada.nombre}&rdquo; han sido eliminados
+                            del sistema
                         </p>
 
-                        <div className="mt-7 flex justify-center">
+                        <div className="mt-6 flex justify-center">
                             <button
                                 type="button"
                                 onClick={onCerrarExito}
-                                className="cursor-pointer rounded-md bg-[#1A365D] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
+                                className="cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                             >
                                 Aceptar
                             </button>
@@ -76,9 +82,13 @@ export function ModalBajaPregunta({
                 ) : (
                     preguntaPendiente && (
                         <>
+                            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                                <AlertTriangle className="h-6 w-6" />
+                            </span>
+
                             <p
                                 id="modal-baja-pregunta-titulo"
-                                className="text-base font-medium text-[#1A365D] sm:text-lg"
+                                className="mt-4 text-base font-semibold text-slate-900"
                             >
                                 Los datos de la Pregunta &ldquo;
                                 {preguntaPendiente.nombre}&rdquo; serán
@@ -88,29 +98,29 @@ export function ModalBajaPregunta({
                             {errorBaja && (
                                 <div
                                     role="alert"
-                                    className="mt-4 rounded border-l-4 border-red-600 bg-red-50 px-3 py-2 text-left text-xs text-red-800"
+                                    className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-left text-xs text-rose-800"
                                 >
                                     {errorBaja}
                                 </div>
                             )}
 
-                            <div className="mt-7 flex items-center justify-center gap-12">
+                            <div className="mt-6 flex items-center justify-center gap-3">
                                 <button
                                     type="button"
                                     disabled={eliminando}
                                     onClick={onCancelar}
-                                    className="cursor-pointer rounded-md bg-[#020202] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    CANCELAR
+                                    Cancelar
                                 </button>
 
                                 <button
                                     type="button"
                                     disabled={eliminando}
                                     onClick={onConfirmar}
-                                    className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948] disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="cursor-pointer rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    {eliminando ? "Eliminando..." : "ELIMINAR"}
+                                    {eliminando ? "Eliminando..." : "Eliminar"}
                                 </button>
                             </div>
                         </>
