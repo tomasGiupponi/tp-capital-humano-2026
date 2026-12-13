@@ -100,4 +100,9 @@ public class EvaluacionDAOImpl implements EvaluacionDAO {
         return cuestionarioRepo.findByEvaluacionWithCandidato(evaluacion);
     }
 
+    @Override
+    public List<ResultadoCompetencia> obtenerResultadosPorCuestionario(Cuestionario cuestionario) {
+        return resultadoCompetenciaRepo.findByCuestionarioWithCompetencia(cuestionario);
+    }
+
 }
