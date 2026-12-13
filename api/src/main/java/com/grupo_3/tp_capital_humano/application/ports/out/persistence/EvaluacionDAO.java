@@ -34,4 +34,6 @@ public interface EvaluacionDAO {
     Optional<Evaluacion> obtenerEvaluacionPorId(UUID id);
 
     List<Cuestionario> obtenerCuestionariosPorEvaluacion(Evaluacion evaluacion);
+
+    List<ResultadoCompetencia> obtenerResultadosPorCuestionario(Cuestionario cuestionario);
 }
