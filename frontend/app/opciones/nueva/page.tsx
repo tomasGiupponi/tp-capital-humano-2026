@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { OpcionesHeader } from "@/features/opciones/components/OpcionesHeader";
+import { AlertCircle, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { crearOpcion } from "@/features/opciones/services/opcionService";
 import type { OpcionRespuesta } from "@/features/opciones/types/opcion";
 
@@ -152,7 +153,9 @@ export default function NuevaOpcionPage() {
     });
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
     const [enviando, setEnviando] = useState(false);
-    const [opcionCreada, setOpcionCreada] = useState<OpcionRespuesta | null>(null);
+    const [opcionCreada, setOpcionCreada] = useState<OpcionRespuesta | null>(
+        null
+    );
 
     const resetearFormulario = () => {
         setCodigo("");
@@ -215,7 +218,9 @@ export default function NuevaOpcionPage() {
             const payload = {
                 ...(codigo.trim() ? { codigo: codigo.trim() } : {}),
                 nombre: nombre.trim(),
-                ...(descripcion.trim() ? { descripcion: descripcion.trim() } : {}),
+                ...(descripcion.trim()
+                    ? { descripcion: descripcion.trim() }
+                    : {}),
                 valores: valores.map((v) => ({
                     orden: Number(v.orden),
                     descripcion: v.descripcion.trim(),
@@ -236,308 +241,325 @@ export default function NuevaOpcionPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
-            <OpcionesHeader titulo="Alta de opciones de respuesta" />
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
+            <PageHeader
+                titulo="Alta de Opciones de Respuesta"
+                subtitulo="Definí una nueva escala de valores ordenados (1..N) para reutilizar en preguntas"
+            />
 
-            <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-8">
-                {/* Tarjeta principal del formulario (patrón CU021 / CU009) */}
-                <form
-                    onSubmit={handleSubmit}
-                    noValidate
-                    className="rounded-md border-l-4 border-[#1A365D] bg-[#D9D9D9] p-6 sm:p-8 shadow-sm flex flex-col gap-6"
-                >
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        <div>
-                            <label
-                                htmlFor="opcion-codigo"
-                                className="mb-1.5 block text-xs font-medium text-[#020202]"
-                            >
-                                Código
-                            </label>
-                            <input
-                                id="opcion-codigo"
-                                type="text"
-                                value={codigo}
-                                onChange={(e) => setCodigo(e.target.value)}
-                                placeholder="Opcional (ej: OPC-NIVEL)"
-                                className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 ${
-                                    errores.codigo
-                                        ? "border border-red-600 focus:ring-red-600"
-                                        : "focus:ring-[#1A365D]"
-                                }`}
-                            />
-                            {errores.codigo ? (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {errores.codigo}
-                                </p>
-                            ) : (
-                                <p className="mt-1 text-[11px] text-neutral-600">
-                                    Máx. 20 caracteres. Si queda vacío se genera automáticamente.
-                                </p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label
-                                htmlFor="opcion-nombre"
-                                className="mb-1.5 block text-xs font-medium text-[#020202]"
-                            >
-                                Nombre *
-                            </label>
-                            <input
-                                id="opcion-nombre"
-                                type="text"
-                                value={nombre}
-                                onChange={(e) => setNombre(e.target.value)}
-                                placeholder="Ingrese el Nombre"
-                                className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 ${
-                                    errores.nombre
-                                        ? "border border-red-600 focus:ring-red-600"
-                                        : "focus:ring-[#1A365D]"
-                                }`}
-                            />
-                            {errores.nombre && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {errores.nombre}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="sm:col-span-2">
-                            <label
-                                htmlFor="opcion-descripcion"
-                                className="mb-1.5 block text-xs font-medium text-[#020202]"
-                            >
-                                Descripción
-                            </label>
-                            <textarea
-                                id="opcion-descripcion"
-                                rows={3}
-                                value={descripcion}
-                                onChange={(e) => setDescripcion(e.target.value)}
-                                placeholder="Ingrese la Descripción"
-                                className="w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#1A365D]"
-                            />
-                        </div>
+            <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs sm:p-8 flex flex-col gap-6"
+            >
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <label
+                            htmlFor="opcion-codigo"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Código (opcional)
+                        </label>
+                        <input
+                            id="opcion-codigo"
+                            type="text"
+                            value={codigo}
+                            onChange={(e) => setCodigo(e.target.value)}
+                            placeholder="Ej: OPC-NIVEL"
+                            className={`w-full rounded-lg border bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                errores.codigo
+                                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                    : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                            }`}
+                        />
+                        {errores.codigo ? (
+                            <p className="mt-1 text-xs text-rose-600">
+                                {errores.codigo}
+                            </p>
+                        ) : (
+                            <p className="mt-1 text-[11px] text-slate-500">
+                                Máx. 20 caracteres. Si queda vacío se genera
+                                automáticamente.
+                            </p>
+                        )}
                     </div>
 
-                    {/* Sub-tarjeta interna de valores (patrón Características del Puesto CU009 + grilla CU021) */}
-                    <section
-                        aria-label="Lista de valores de la opción"
-                        className="rounded-md border-l-4 border-[#1A365D] bg-[#DFDFDF] p-5 shadow-sm flex flex-col gap-4"
-                    >
-                        <div>
-                            <p className="text-[11px] text-neutral-600">
-                                Defina los niveles en orden consecutivo comenzando en 1 (1..N)
-                            </p>
-                            <h2 className="text-sm font-semibold text-[#020202]">
-                                Lista de Opciones / Valores *
-                            </h2>
-                        </div>
-
-                        {valores.length > 0 && (
-                            <div className="flex flex-col gap-3">
-                                <div className="hidden sm:grid sm:grid-cols-[100px_1fr_auto] sm:gap-3 text-xs font-medium text-[#020202]">
-                                    <span>Orden *</span>
-                                    <span>Descripción *</span>
-                                    <span className="sr-only">Acción</span>
-                                </div>
-
-                                {valores.map((fila) => {
-                                    const errorFila = errores.filas[fila.key];
-                                    return (
-                                        <div
-                                            key={fila.key}
-                                            className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_1fr_auto] sm:items-start sm:gap-3"
-                                        >
-                                            <div>
-                                                <label
-                                                    htmlFor={`valor-orden-${fila.key}`}
-                                                    className="mb-1 block text-xs font-medium text-[#020202] sm:sr-only"
-                                                >
-                                                    Orden *
-                                                </label>
-                                                <input
-                                                    id={`valor-orden-${fila.key}`}
-                                                    type="number"
-                                                    min={1}
-                                                    step={1}
-                                                    value={fila.orden}
-                                                    onChange={(e) =>
-                                                        handleCambioFila(
-                                                            fila.key,
-                                                            "orden",
-                                                            e.target.value
-                                                        )
-                                                    }
-                                                    className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] focus:outline-none focus:ring-2 ${
-                                                        errorFila?.orden
-                                                            ? "border border-red-600 focus:ring-red-600"
-                                                            : "focus:ring-[#1A365D]"
-                                                    }`}
-                                                />
-                                                {errorFila?.orden && (
-                                                    <p className="mt-1 text-[11px] text-red-600">
-                                                        {errorFila.orden}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div>
-                                                <label
-                                                    htmlFor={`valor-desc-${fila.key}`}
-                                                    className="mb-1 block text-xs font-medium text-[#020202] sm:sr-only"
-                                                >
-                                                    Descripción *
-                                                </label>
-                                                <input
-                                                    id={`valor-desc-${fila.key}`}
-                                                    type="text"
-                                                    value={fila.descripcion}
-                                                    onChange={(e) =>
-                                                        handleCambioFila(
-                                                            fila.key,
-                                                            "descripcion",
-                                                            e.target.value
-                                                        )
-                                                    }
-                                                    placeholder="Ej: Nunca / Totalmente en desacuerdo"
-                                                    className={`w-full rounded-md bg-[#FFFFFF] px-3 py-2 text-sm text-[#020202] placeholder:text-neutral-400 focus:outline-none focus:ring-2 ${
-                                                        errorFila?.descripcion
-                                                            ? "border border-red-600 focus:ring-red-600"
-                                                            : "focus:ring-[#1A365D]"
-                                                    }`}
-                                                />
-                                                {errorFila?.descripcion && (
-                                                    <p className="mt-1 text-[11px] text-red-600">
-                                                        {errorFila.descripcion}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleEliminarValor(fila.key)}
-                                                className="cursor-pointer rounded-md bg-[#020202] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800 sm:text-sm"
-                                            >
-                                                Eliminar
-                                            </button>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        {errores.valoresGeneral && (
-                            <p className="text-xs text-red-600 font-medium">
-                                {errores.valoresGeneral}
-                            </p>
-                        )}
-
-                        <div className="flex justify-center pt-1">
-                            <button
-                                type="button"
-                                onClick={handleAgregarValor}
-                                className="cursor-pointer rounded-md bg-[#1A365D] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
-                            >
-                                + Agregar valor
-                            </button>
-                        </div>
-                    </section>
-
-                    {/* Errores de validación o respuesta del servidor (sin tapar campos ni botones) */}
-                    {errores.resumen.length > 0 && (
-                        <div
-                            role="alert"
-                            className="rounded-md border-l-4 border-red-600 bg-[#FFFFFF] px-4 py-3 text-xs text-red-700 shadow-xs"
+                    <div>
+                        <label
+                            htmlFor="opcion-nombre"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
                         >
-                            <p className="font-semibold text-red-600 flex items-center gap-1.5">
-                                <span aria-hidden="true">⚠</span>
-                                <span>Revisá los siguientes errores antes de continuar:</span>
+                            Nombre <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                            id="opcion-nombre"
+                            type="text"
+                            value={nombre}
+                            onChange={(e) => setNombre(e.target.value)}
+                            placeholder="Ej: Escala de Frecuencia (1 a 4)"
+                            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                errores.nombre
+                                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                    : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                            }`}
+                        />
+                        {errores.nombre && (
+                            <p className="mt-1 text-xs text-rose-600">
+                                {errores.nombre}
                             </p>
-                            <ul className="mt-1.5 list-disc pl-5 space-y-0.5">
-                                {errores.resumen.map((item) => (
-                                    <li key={item}>{item}</li>
-                                ))}
-                            </ul>
+                        )}
+                    </div>
+
+                    <div className="sm:col-span-2">
+                        <label
+                            htmlFor="opcion-descripcion"
+                            className="mb-1.5 block text-xs font-medium text-slate-700"
+                        >
+                            Descripción
+                        </label>
+                        <textarea
+                            id="opcion-descripcion"
+                            rows={3}
+                            value={descripcion}
+                            onChange={(e) => setDescripcion(e.target.value)}
+                            placeholder="Breve descripción del propósito de esta escala..."
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                    </div>
+                </div>
+
+                {/* Sub-sección de valores */}
+                <section
+                    aria-label="Lista de valores de la opción"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 flex flex-col gap-4"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 className="text-sm font-semibold text-slate-900">
+                                Lista de Opciones / Valores{" "}
+                                <span className="text-rose-600">*</span>
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                                Definí los niveles en orden consecutivo comenzando en 1
+                                (1..N)
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleAgregarValor}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50"
+                        >
+                            <Plus className="h-3.5 w-3.5" />
+                            Agregar valor
+                        </button>
+                    </div>
+
+                    {valores.length > 0 && (
+                        <div className="flex flex-col gap-3">
+                            <div className="hidden sm:grid sm:grid-cols-[96px_1fr_auto] sm:gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <span>Orden *</span>
+                                <span>Descripción *</span>
+                                <span className="sr-only">Acción</span>
+                            </div>
+
+                            {valores.map((fila) => {
+                                const errorFila = errores.filas[fila.key];
+                                return (
+                                    <div
+                                        key={fila.key}
+                                        className="grid grid-cols-1 gap-2 sm:grid-cols-[96px_1fr_auto] sm:items-start sm:gap-3"
+                                    >
+                                        <div>
+                                            <label
+                                                htmlFor={`valor-orden-${fila.key}`}
+                                                className="mb-1 block text-xs font-medium text-slate-700 sm:sr-only"
+                                            >
+                                                Orden *
+                                            </label>
+                                            <input
+                                                id={`valor-orden-${fila.key}`}
+                                                type="number"
+                                                min={1}
+                                                step={1}
+                                                value={fila.orden}
+                                                onChange={(e) =>
+                                                    handleCambioFila(
+                                                        fila.key,
+                                                        "orden",
+                                                        e.target.value
+                                                    )
+                                                }
+                                                className={`w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm text-slate-900 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                                    errorFila?.orden
+                                                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                                        : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                                                }`}
+                                            />
+                                            {errorFila?.orden && (
+                                                <p className="mt-1 text-[11px] text-rose-600">
+                                                    {errorFila.orden}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor={`valor-desc-${fila.key}`}
+                                                className="mb-1 block text-xs font-medium text-slate-700 sm:sr-only"
+                                            >
+                                                Descripción *
+                                            </label>
+                                            <input
+                                                id={`valor-desc-${fila.key}`}
+                                                type="text"
+                                                value={fila.descripcion}
+                                                onChange={(e) =>
+                                                    handleCambioFila(
+                                                        fila.key,
+                                                        "descripcion",
+                                                        e.target.value
+                                                    )
+                                                }
+                                                placeholder="Ej: Nunca / Totalmente en desacuerdo"
+                                                className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:outline-none focus:ring-2 ${
+                                                    errorFila?.descripcion
+                                                        ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                                                        : "border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/20"
+                                                }`}
+                                            />
+                                            {errorFila?.descripcion && (
+                                                <p className="mt-1 text-[11px] text-rose-600">
+                                                    {errorFila.descripcion}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleEliminarValor(fila.key)
+                                            }
+                                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
 
-                    {errorServidor && (
-                        <div
-                            role="alert"
-                            className="rounded-md border-l-4 border-red-600 bg-red-50 px-4 py-3 text-sm text-red-800"
-                        >
+                    {errores.valoresGeneral && (
+                        <p className="text-xs font-medium text-rose-600">
+                            {errores.valoresGeneral}
+                        </p>
+                    )}
+                </section>
+
+                {/* Errores de validación o servidor */}
+                {errores.resumen.length > 0 && (
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-xs text-rose-800"
+                    >
+                        <p className="flex items-center gap-1.5 font-semibold text-rose-700">
+                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            <span>
+                                Revisá los siguientes errores antes de continuar:
+                            </span>
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-0.5 pl-6">
+                            {errores.resumen.map((item) => (
+                                <li key={item}>{item}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {errorServidor && (
+                    <div
+                        role="alert"
+                        className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800"
+                    >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                        <div>
                             <p className="font-semibold">
                                 No se pudo registrar la opción de respuesta
                             </p>
-                            <p className="mt-0.5 text-xs sm:text-sm">{errorServidor}</p>
+                            <p className="mt-0.5 text-xs sm:text-sm">
+                                {errorServidor}
+                            </p>
                         </div>
-                    )}
-
-                    {/* Botones inferiores (patrón CU021 / CU009) */}
-                    <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-                        <Link
-                            href="/opciones"
-                            className="rounded-md bg-[#020202] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800"
-                        >
-                            Cancelar
-                        </Link>
-
-                        <button
-                            type="submit"
-                            disabled={enviando}
-                            className="cursor-pointer rounded-md bg-[#1A365D] px-6 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            {enviando ? "Guardando..." : "Aceptar"}
-                        </button>
                     </div>
-                </form>
-            </main>
+                )}
 
-            {/* Modal de confirmación post-alta (patrón CU021 / CU009) */}
+                {/* Botones inferiores */}
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-5">
+                    <Link
+                        href="/opciones"
+                        className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                    >
+                        Cancelar
+                    </Link>
+
+                    <button
+                        type="submit"
+                        disabled={enviando}
+                        className="cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                        {enviando ? "Guardando..." : "Aceptar"}
+                    </button>
+                </div>
+            </form>
+
+            {/* Modal de confirmación post-alta */}
             {opcionCreada && (
                 <div
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="modal-alta-exito-titulo"
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
                 >
-                    <div className="w-full max-w-md rounded-md border-2 border-[#1A365D] bg-[#DFDFDF] p-8 text-center shadow-xl">
+                    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-2xl">
+                        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                            <CheckCircle2 className="h-6 w-6" />
+                        </span>
                         <p
                             id="modal-alta-exito-titulo"
-                            className="text-base font-medium text-[#1A365D] sm:text-lg"
+                            className="mt-4 text-base font-semibold text-slate-900"
                         >
-                            La opción &ldquo;{opcionCreada.nombre}&rdquo; se ha creado
-                            correctamente.
+                            La opción &ldquo;{opcionCreada.nombre}&rdquo; se ha
+                            creado correctamente.
                         </p>
-                        <p className="mt-2 text-xs font-mono text-neutral-700">
+                        <p className="mt-2 inline-block rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs text-slate-700">
                             Código asignado: {opcionCreada.codigo}
                         </p>
-                        <p className="mt-4 text-sm font-medium text-[#1A365D]">
+                        <p className="mt-4 text-sm text-slate-600">
                             ¿Desea cargar otra?
                         </p>
 
-                        <div className="mt-7 flex items-center justify-center gap-12">
+                        <div className="mt-6 flex items-center justify-center gap-3">
                             <button
                                 type="button"
                                 onClick={() => router.push("/opciones")}
-                                className="cursor-pointer rounded-md bg-[#020202] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-neutral-800"
+                                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-6 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
                             >
-                                NO
+                                No
                             </button>
 
                             <button
                                 type="button"
                                 onClick={resetearFormulario}
-                                className="cursor-pointer rounded-md bg-[#1A365D] px-7 py-2 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948]"
+                                className="cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                             >
-                                SI
+                                Sí
                             </button>
                         </div>
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     );
 }

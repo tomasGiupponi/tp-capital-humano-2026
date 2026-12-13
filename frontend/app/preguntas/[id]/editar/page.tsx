@@ -3,21 +3,24 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { AlertCircle } from "lucide-react";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Spinner } from "@/components/ui/Spinner";
 import { FormularioPregunta } from "@/features/preguntas/components/FormularioPregunta";
-import { PreguntasHeader } from "@/features/preguntas/components/PreguntasHeader";
 import { obtenerPreguntaPorId } from "@/features/preguntas/services/preguntaService";
 import type { PreguntaDetalle } from "@/features/preguntas/types/pregunta";
 
 function CargandoPreguntaShell() {
     return (
-        <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
-            <PreguntasHeader titulo="Modificar pregunta" />
-            <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
-                <div className="rounded-md border-l-4 border-[#1A365D] bg-[#DFDFDF] p-8 text-center text-sm text-neutral-700 shadow-sm">
-                    Cargando datos de la pregunta...
-                </div>
-            </main>
-        </div>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
+            <PageHeader
+                titulo="Modificar Pregunta"
+                subtitulo="Editá los datos de la pregunta y sus ponderaciones de respuesta"
+            />
+            <div className="rounded-xl border border-slate-200/90 bg-white p-10 text-center shadow-2xs">
+                <Spinner mensaje="Cargando datos de la pregunta..." />
+            </div>
+        </main>
     );
 }
 
@@ -70,25 +73,26 @@ function EditarPreguntaContenido() {
 
     if (error || !pregunta) {
         return (
-            <div className="min-h-screen bg-[#FFFFFF] text-[#020202] flex flex-col">
-                <PreguntasHeader titulo="Modificar pregunta" />
-                <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
-                    <div
-                        role="alert"
-                        className="rounded-md border-l-4 border-red-600 bg-red-50 p-6 text-sm text-red-800 shadow-sm flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-8 flex flex-col gap-6">
+                <PageHeader titulo="Modificar Pregunta" />
+                <div
+                    role="alert"
+                    className="flex flex-col gap-4 rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+                >
+                    <div className="flex items-center gap-2.5">
+                        <AlertCircle className="h-5 w-5 shrink-0 text-rose-600" />
                         <span>
                             {error ?? "No se encontró la pregunta solicitada."}
                         </span>
-                        <Link
-                            href="/preguntas"
-                            className="inline-block rounded-md bg-[#1A365D] px-5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#132948]"
-                        >
-                            Volver a Preguntas
-                        </Link>
                     </div>
-                </main>
-            </div>
+                    <Link
+                        href="/preguntas"
+                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                    >
+                        Volver a Preguntas
+                    </Link>
+                </div>
+            </main>
         );
     }
 

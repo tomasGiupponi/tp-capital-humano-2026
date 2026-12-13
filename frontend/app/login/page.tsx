@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowRight, GraduationCap, KeyRound, ShieldCheck } from "lucide-react";
 import { Alerta } from "@/components/ui/Alerta";
 import { Spinner } from "@/components/ui/Spinner";
 import { autenticarUsuario } from "@/features/auth/services/authService";
@@ -155,254 +156,272 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-full bg-[#FFFFFF] text-[#020202] flex flex-col">
-            <header className="w-full bg-[#1A365D] text-[#FFFFFF] shadow-sm">
-                <div className="mx-auto max-w-4xl px-6 pt-4 pb-6">
-                    <div className="leading-tight">
-                        <p className="text-[11px] font-normal text-white/70">
-                            Consultora
-                        </p>
-                        <p className="text-sm font-semibold tracking-tight text-[#FFFFFF]">
-                            Capit@l Humano
-                        </p>
-                    </div>
-                    <h1 className="mt-2 text-center text-2xl font-normal tracking-tight text-[#FFFFFF] sm:text-3xl">
-                        Autenticar Usuario
-                    </h1>
-                    <p className="mt-1 text-center text-xs text-white/80 sm:text-sm">
-                        Seleccioná el tipo de acceso para ingresar al sistema
-                    </p>
-                </div>
-            </header>
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+            <div className="mb-6 text-center">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                    <KeyRound className="h-5 w-5" />
+                </span>
+                <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+                    Autenticar Usuario
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                    Seleccioná el perfil de acceso para ingresar a Capit@l Humano
+                </p>
+            </div>
 
-            <main className="mx-auto w-full max-w-xl flex-1 px-6 py-10">
-                <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                    {/* Selector de perfil (CU 001 — Paso 2) */}
-                    <div
-                        role="tablist"
-                        aria-label="Tipo de acceso"
-                        className="grid grid-cols-1 gap-2 rounded-md bg-slate-100 p-1.5 sm:grid-cols-2"
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8">
+                {/* Selector de perfil (CU 001 — Paso 2) */}
+                <div
+                    role="tablist"
+                    aria-label="Tipo de acceso"
+                    className="grid grid-cols-1 gap-1.5 rounded-xl bg-slate-100/90 p-1 sm:grid-cols-2"
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tipoAcceso === "CONSULTOR"}
+                        onClick={() => cambiarModo("CONSULTOR")}
+                        className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-semibold transition ${
+                            tipoAcceso === "CONSULTOR"
+                                ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200/80"
+                                : "text-slate-600 hover:text-slate-900"
+                        }`}
                     >
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={tipoAcceso === "CONSULTOR"}
-                            onClick={() => cambiarModo("CONSULTOR")}
-                            className={`rounded-md px-4 py-2.5 text-sm font-semibold transition ${
-                                tipoAcceso === "CONSULTOR"
-                                    ? "bg-[#1A365D] text-white shadow-xs"
-                                    : "text-slate-700 hover:bg-white/70"
-                            }`}
-                        >
-                            Ingresar como usuario consultor
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={tipoAcceso === "CANDIDATO"}
-                            onClick={() => cambiarModo("CANDIDATO")}
-                            className={`rounded-md px-4 py-2.5 text-sm font-semibold transition ${
-                                tipoAcceso === "CANDIDATO"
-                                    ? "bg-[#1A365D] text-white shadow-xs"
-                                    : "text-slate-700 hover:bg-white/70"
-                            }`}
-                        >
-                            Realizar cuestionario
-                        </button>
-                    </div>
+                        <ShieldCheck className="h-4 w-4" />
+                        Consultor
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tipoAcceso === "CANDIDATO"}
+                        onClick={() => cambiarModo("CANDIDATO")}
+                        className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-semibold transition ${
+                            tipoAcceso === "CANDIDATO"
+                                ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200/80"
+                                : "text-slate-600 hover:text-slate-900"
+                        }`}
+                    >
+                        <GraduationCap className="h-4 w-4" />
+                        Realizar cuestionario
+                    </button>
+                </div>
 
-                    {mensajeError && (
-                        <Alerta
-                            tipo="error"
-                            titulo="No se pudo iniciar sesión"
-                            mensaje={mensajeError}
-                            detalles={detallesValidacion}
-                            onCerrar={cerrarAlertaError}
-                            className="mt-5"
-                        />
+                {mensajeError && (
+                    <Alerta
+                        tipo="error"
+                        titulo="No se pudo iniciar sesión"
+                        mensaje={mensajeError}
+                        detalles={detallesValidacion}
+                        onCerrar={cerrarAlertaError}
+                        className="mt-5"
+                    />
+                )}
+
+                <form onSubmit={manejarSubmit} noValidate className="mt-6 space-y-5">
+                    {tipoAcceso === "CONSULTOR" ? (
+                        <>
+                            <div>
+                                <label
+                                    htmlFor="usuario"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Nombre de usuario{" "}
+                                    <span className="text-rose-600">*</span>
+                                </label>
+                                <input
+                                    id="usuario"
+                                    name="usuario"
+                                    type="text"
+                                    autoComplete="username"
+                                    maxLength={15}
+                                    value={usuario}
+                                    onChange={(e) =>
+                                        setUsuario(e.target.value.toUpperCase())
+                                    }
+                                    placeholder="Ej: ADMIN"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase tracking-wide text-slate-900 placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
+                                    disabled={enviando}
+                                />
+                                <p className="mt-1.5 text-xs text-slate-500">
+                                    Ingreso siempre en mayúsculas (máximo 15 caracteres).
+                                </p>
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="password"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Contraseña <span className="text-rose-600">*</span>
+                                </label>
+                                <input
+                                    id="password"
+                                    name="password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    maxLength={20}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="••••••••"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
+                                    disabled={enviando}
+                                />
+                                <p className="mt-1.5 text-xs text-slate-500">
+                                    Máximo 20 caracteres.
+                                </p>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <div>
+                                <label
+                                    htmlFor="tipoDocumento"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Tipo de documento{" "}
+                                    <span className="text-rose-600">*</span>
+                                </label>
+                                <select
+                                    id="tipoDocumento"
+                                    name="tipoDocumento"
+                                    value={tipoDocumento}
+                                    onChange={(e) =>
+                                        setTipoDocumento(
+                                            e.target.value as TipoDocumento
+                                        )
+                                    }
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
+                                    disabled={enviando}
+                                >
+                                    {TIPOS_DOCUMENTO.map((op) => (
+                                        <option key={op.valor} value={op.valor}>
+                                            {op.etiqueta}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="nroDocumento"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Número de documento{" "}
+                                    <span className="text-rose-600">*</span>
+                                </label>
+                                <input
+                                    id="nroDocumento"
+                                    name="nroDocumento"
+                                    type="text"
+                                    maxLength={20}
+                                    value={nroDocumento}
+                                    onChange={(e) => setNroDocumento(e.target.value)}
+                                    placeholder="Ej: 44555666"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
+                                    disabled={enviando}
+                                />
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="clave"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Clave de ingreso{" "}
+                                    <span className="text-rose-600">*</span>
+                                </label>
+                                <input
+                                    id="clave"
+                                    name="clave"
+                                    type="password"
+                                    maxLength={10}
+                                    value={clave}
+                                    onChange={(e) =>
+                                        setClave(e.target.value.toUpperCase())
+                                    }
+                                    placeholder="Clave de 8 caracteres"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
+                                    disabled={enviando}
+                                />
+                                <p className="mt-1.5 text-xs text-slate-500">
+                                    Clave alfanumérica de 8 caracteres provista por la consultora.
+                                </p>
+                            </div>
+                        </>
                     )}
 
-                    <form onSubmit={manejarSubmit} noValidate className="mt-6 space-y-5">
-                        {tipoAcceso === "CONSULTOR" ? (
-                            <>
-                                <div>
-                                    <label
-                                        htmlFor="usuario"
-                                        className="block text-sm font-medium text-slate-800"
-                                    >
-                                        Nombre de usuario{" "}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <input
-                                        id="usuario"
-                                        name="usuario"
-                                        type="text"
-                                        autoComplete="username"
-                                        maxLength={15}
-                                        value={usuario}
-                                        onChange={(e) =>
-                                            setUsuario(e.target.value.toUpperCase())
-                                        }
-                                        placeholder="Ej: ADMIN"
-                                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm uppercase tracking-wide text-slate-900 focus:border-[#1A365D] focus:outline-none focus:ring-2 focus:ring-[#1A365D]/20"
-                                        disabled={enviando}
-                                    />
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Ingreso siempre en mayúsculas (máximo 15 caracteres).
-                                    </p>
-                                </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                        <button
+                            type="button"
+                            onClick={manejarSalir}
+                            disabled={enviando}
+                            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+                        >
+                            Salir
+                        </button>
 
-                                <div>
-                                    <label
-                                        htmlFor="password"
-                                        className="block text-sm font-medium text-slate-800"
-                                    >
-                                        Contraseña <span className="text-red-600">*</span>
-                                    </label>
-                                    <input
-                                        id="password"
-                                        name="password"
-                                        type="password"
-                                        autoComplete="current-password"
-                                        maxLength={20}
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="••••••••"
-                                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A365D] focus:outline-none focus:ring-2 focus:ring-[#1A365D]/20"
-                                        disabled={enviando}
-                                    />
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Máximo 20 caracteres.
-                                    </p>
-                                </div>
-                            </>
-                        ) : (
-                            <>
-                                <div>
-                                    <label
-                                        htmlFor="tipoDocumento"
-                                        className="block text-sm font-medium text-slate-800"
-                                    >
-                                        Tipo de documento{" "}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <select
-                                        id="tipoDocumento"
-                                        name="tipoDocumento"
-                                        value={tipoDocumento}
-                                        onChange={(e) =>
-                                            setTipoDocumento(
-                                                e.target.value as TipoDocumento
-                                            )
-                                        }
-                                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A365D] focus:outline-none focus:ring-2 focus:ring-[#1A365D]/20"
-                                        disabled={enviando}
-                                    >
-                                        {TIPOS_DOCUMENTO.map((op) => (
-                                            <option key={op.valor} value={op.valor}>
-                                                {op.etiqueta}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor="nroDocumento"
-                                        className="block text-sm font-medium text-slate-800"
-                                    >
-                                        Número de documento{" "}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <input
-                                        id="nroDocumento"
-                                        name="nroDocumento"
-                                        type="text"
-                                        maxLength={20}
-                                        value={nroDocumento}
-                                        onChange={(e) => setNroDocumento(e.target.value)}
-                                        placeholder="Ej: 44555666"
-                                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1A365D] focus:outline-none focus:ring-2 focus:ring-[#1A365D]/20"
-                                        disabled={enviando}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor="clave"
-                                        className="block text-sm font-medium text-slate-800"
-                                    >
-                                        Clave de ingreso{" "}
-                                        <span className="text-red-600">*</span>
-                                    </label>
-                                    <input
-                                        id="clave"
-                                        name="clave"
-                                        type="password"
-                                        maxLength={10}
-                                        value={clave}
-                                        onChange={(e) =>
-                                            setClave(e.target.value.toUpperCase())
-                                        }
-                                        placeholder="Clave de 8 caracteres"
-                                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm tracking-widest text-slate-900 focus:border-[#1A365D] focus:outline-none focus:ring-2 focus:ring-[#1A365D]/20"
-                                        disabled={enviando}
-                                    />
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Clave alfanumérica de 8 caracteres provista por la consultora.
-                                    </p>
-                                </div>
-                            </>
-                        )}
-
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                            <button
-                                type="button"
-                                onClick={manejarSalir}
-                                disabled={enviando}
-                                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-                            >
-                                Salir
-                            </button>
-
-                            <button
-                                type="submit"
-                                disabled={enviando}
-                                className="inline-flex items-center gap-2 rounded-md bg-[#1A365D] px-6 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#142B4D] disabled:opacity-60"
-                            >
-                                {enviando ? (
-                                    <Spinner
-                                        tamanio="sm"
-                                        mensaje="Validando..."
-                                        className="text-white"
-                                    />
-                                ) : tipoAcceso === "CONSULTOR" ? (
-                                    "Ingresar"
-                                ) : (
-                                    "Ingresar al cuestionario"
-                                )}
-                            </button>
-                        </div>
-                    </form>
-
-                    {/* Guía rápida con los datos precargados del seed.sql */}
-                    <div className="mt-6 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                        <p className="font-semibold text-slate-700">
-                            Datos de prueba precargados (seed):
-                        </p>
-                        <ul className="mt-1 space-y-0.5">
-                            <li>
-                                • Consultores: <code>ADMIN</code> / <code>admin123</code> ·{" "}
-                                <code>CONSULTOR1</code> / <code>cons1234</code>
-                            </li>
-                            <li>
-                                • Candidato activo: <code>DNI 44555666</code> · clave{" "}
-                                <code>ACTIVO01</code>
-                            </li>
-                        </ul>
+                        <button
+                            type="submit"
+                            disabled={enviando}
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:opacity-60"
+                        >
+                            {enviando ? (
+                                <Spinner
+                                    tamanio="sm"
+                                    mensaje="Validando..."
+                                    className="text-white"
+                                />
+                            ) : (
+                                <>
+                                    <span>
+                                        {tipoAcceso === "CONSULTOR"
+                                            ? "Ingresar"
+                                            : "Ingresar al cuestionario"}
+                                    </span>
+                                    <ArrowRight className="h-4 w-4" />
+                                </>
+                            )}
+                        </button>
                     </div>
+                </form>
+
+                {/* Guía rápida con datos precargados del seed.sql */}
+                <div className="mt-6 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-700">
+                        Datos de prueba precargados (seed)
+                    </p>
+                    <ul className="mt-1.5 space-y-1">
+                        <li>
+                            • Consultores:{" "}
+                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
+                                ADMIN
+                            </code>{" "}
+                            /{" "}
+                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
+                                admin123
+                            </code>{" "}
+                            ·{" "}
+                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
+                                CONSULTOR1
+                            </code>{" "}
+                            /{" "}
+                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
+                                cons1234
+                            </code>
+                        </li>
+                        <li>
+                            • Candidato activo:{" "}
+                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
+                                DNI 44555666
+                            </code>{" "}
+                            · clave{" "}
+                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-indigo-700 ring-1 ring-indigo-200">
+                                ACTIVO01
+                            </code>
+                        </li>
+                    </ul>
                 </div>
-            </main>
-        </div>
+            </div>
+        </main>
     );
 }

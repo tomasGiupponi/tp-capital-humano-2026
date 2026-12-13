@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { AlertCircle, ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import type { BloqueCuestionario } from "../types/cuestionario";
 
 interface WizardBloqueProps {
@@ -38,7 +39,9 @@ export function WizardBloque({
     // Guardamos las respuestas elegidas acá para no perder lo ya marcado si falta alguna pregunta
     const [selecciones, setSelecciones] = useState<Record<string, string>>({});
     const [faltantes, setFaltantes] = useState<Record<string, boolean>>({});
-    const [errorObligatoriedad, setErrorObligatoriedad] = useState<string | null>(null);
+    const [errorObligatoriedad, setErrorObligatoriedad] = useState<
+        string | null
+    >(null);
 
     // Porcentaje para la barra de avance del wizard
     const porcentajeProgreso =
@@ -50,7 +53,10 @@ export function WizardBloque({
     const tiempoAgotado = tiempoRestanteSegundos <= 0;
 
     // Al elegir una opción, actualizamos el mapa y sacamos el aviso rojo de esa pregunta
-    const handleSeleccionar = (preguntaSeleccionadaId: string, valorOpcionId: string) => {
+    const handleSeleccionar = (
+        preguntaSeleccionadaId: string,
+        valorOpcionId: string
+    ) => {
         setSelecciones((prev) => ({
             ...prev,
             [preguntaSeleccionadaId]: valorOpcionId,
@@ -94,31 +100,33 @@ export function WizardBloque({
     return (
         <section
             aria-label={`Resolución de Bloque ${bloque.nroBloque} de ${bloque.totalBloques}`}
-            className="rounded-md border-l-4 border-[#1A365D] bg-[#DFDFDF] p-6 shadow-sm flex flex-col gap-5"
+            className="flex flex-col gap-5"
         >
             {/* Cabecera del Wizard: Progreso + Temporizador */}
-            <div className="flex flex-col gap-3 rounded-md bg-[#FFFFFF] p-4 shadow-xs">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs flex flex-col gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-[#1A365D]">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
                             Bloque {bloque.nroBloque} de {bloque.totalBloques}
                         </p>
-                        <p className="text-xs text-neutral-600">
-                            {bloquesContestados} de {bloque.totalBloques} bloque(s) completado(s) · Sin
-                            posibilidad de retroceso
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            {bloquesContestados} de {bloque.totalBloques}{" "}
+                            bloque(s) completado(s) · Sin posibilidad de
+                            retroceso
                         </p>
                     </div>
 
                     <div
-                        className={`rounded-md px-3.5 py-2 font-mono text-sm font-semibold shadow-xs ${
+                        className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 font-mono text-sm font-semibold ring-1 ${
                             tiempoAgotado
-                                ? "bg-red-100 text-red-900 border border-red-300"
+                                ? "bg-rose-50 text-rose-800 ring-rose-200"
                                 : tiempoCritico
-                                  ? "bg-amber-100 text-amber-900 border border-amber-300"
-                                  : "bg-[#1A365D] text-[#FFFFFF]"
+                                  ? "bg-amber-50 text-amber-800 ring-amber-200"
+                                  : "bg-indigo-50 text-indigo-700 ring-indigo-200"
                         }`}
                     >
-                        Tiempo restante: {formatearCronometro(tiempoRestanteSegundos)}
+                        <Clock className="h-4 w-4 shrink-0" />
+                        <span>{formatearCronometro(tiempoRestanteSegundos)}</span>
                     </div>
                 </div>
 
@@ -127,10 +135,10 @@ export function WizardBloque({
                     aria-valuenow={porcentajeProgreso}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    className="h-2.5 w-full overflow-hidden rounded-full bg-neutral-200"
+                    className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
                 >
                     <div
-                        className="h-full rounded-full bg-[#1A365D] transition-all duration-300"
+                        className="h-full rounded-full bg-indigo-600 transition-all duration-300"
                         style={{ width: `${porcentajeProgreso}%` }}
                     />
                 </div>
@@ -139,31 +147,38 @@ export function WizardBloque({
             {errorObligatoriedad && (
                 <div
                     role="alert"
-                    className="rounded-md border-l-4 border-red-700 bg-red-50 px-4 py-3 text-sm font-medium text-red-900 shadow-xs"
+                    className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 shadow-2xs"
                 >
-                    {errorObligatoriedad}
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{errorObligatoriedad}</span>
                 </div>
             )}
 
             {errorServidor && (
                 <div
                     role="alert"
-                    className="rounded-md border-l-4 border-red-700 bg-red-50 px-4 py-3 text-sm text-red-900 shadow-xs"
+                    className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-2xs"
                 >
-                    {errorServidor}
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{errorServidor}</span>
                 </div>
             )}
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 {bloque.preguntas.map((pregunta) => {
-                    const tieneError = Boolean(faltantes[pregunta.preguntaSeleccionadaId]);
-                    const valorSeleccionado = selecciones[pregunta.preguntaSeleccionadaId] ?? "";
+                    const tieneError = Boolean(
+                        faltantes[pregunta.preguntaSeleccionadaId]
+                    );
+                    const valorSeleccionado =
+                        selecciones[pregunta.preguntaSeleccionadaId] ?? "";
 
                     return (
                         <fieldset
                             key={pregunta.preguntaSeleccionadaId}
-                            className={`rounded-md bg-[#FFFFFF] p-5 shadow-xs transition-colors ${
-                                tieneError ? "ring-2 ring-red-600" : ""
+                            className={`rounded-xl border bg-white p-5 shadow-2xs transition-colors ${
+                                tieneError
+                                    ? "border-rose-400 ring-2 ring-rose-500/20"
+                                    : "border-slate-200/90"
                             }`}
                         >
                             <legend className="sr-only">
@@ -171,32 +186,37 @@ export function WizardBloque({
                             </legend>
 
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                                <p className="text-sm font-semibold text-[#020202]">
-                                    {pregunta.orden}. {pregunta.enunciado}
+                                <p className="text-[15px] font-semibold text-slate-900 leading-snug">
+                                    <span className="mr-1.5 font-mono text-indigo-600">
+                                        {pregunta.orden}.
+                                    </span>
+                                    {pregunta.enunciado}
                                 </p>
                                 {tieneError && (
-                                    <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
-                                        Es obligatorio responder
+                                    <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200">
+                                        Obligatoria
                                     </span>
                                 )}
                             </div>
 
                             {pregunta.descripcion && (
-                                <p className="mt-1 text-xs text-neutral-600">
+                                <p className="mt-1.5 text-xs text-slate-500">
                                     {pregunta.descripcion}
                                 </p>
                             )}
 
-                            <div className="mt-3.5 flex flex-col gap-2">
+                            <div className="mt-4 flex flex-col gap-2">
                                 {pregunta.opciones.map((opcion) => {
-                                    const marcada = valorSeleccionado === opcion.valorOpcionId;
+                                    const marcada =
+                                        valorSeleccionado ===
+                                        opcion.valorOpcionId;
                                     return (
                                         <label
                                             key={opcion.valorOpcionId}
-                                            className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-2.5 text-sm transition-colors ${
+                                            className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition ${
                                                 marcada
-                                                    ? "border-[#1A365D] bg-blue-50/70 font-medium text-[#1A365D]"
-                                                    : "border-neutral-200 bg-[#FFFFFF] text-neutral-800 hover:border-neutral-400"
+                                                    ? "border-indigo-500 bg-indigo-50/60 font-medium text-indigo-900 shadow-2xs"
+                                                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70"
                                             }`}
                                         >
                                             <input
@@ -211,7 +231,7 @@ export function WizardBloque({
                                                         opcion.valorOpcionId
                                                     )
                                                 }
-                                                className="h-4 w-4 accent-[#1A365D]"
+                                                className="h-4 w-4 accent-indigo-600"
                                             />
                                             <span>{opcion.descripcion}</span>
                                         </label>
@@ -222,11 +242,12 @@ export function WizardBloque({
                     );
                 })}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <p className="text-xs text-neutral-700">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white px-5 py-4 shadow-2xs">
+                    <p className="text-xs text-slate-600">
                         Respondidas:{" "}
-                        <strong>
-                            {Object.keys(selecciones).length} / {bloque.preguntas.length}
+                        <strong className="font-semibold text-slate-900">
+                            {Object.keys(selecciones).length} /{" "}
+                            {bloque.preguntas.length}
                         </strong>{" "}
                         en este bloque
                     </p>
@@ -234,15 +255,23 @@ export function WizardBloque({
                     <button
                         type="submit"
                         disabled={enviando}
-                        className="cursor-pointer rounded-md bg-[#1A365D] px-7 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#132948] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {enviando
-                            ? bloque.ultimoBloque
-                                ? "Finalizando evaluación..."
-                                : "Guardando bloque..."
-                            : bloque.ultimoBloque
-                              ? "Finalizar y enviar cuestionario"
-                              : "Siguiente bloque"}
+                        {bloque.ultimoBloque ? (
+                            <CheckCircle2 className="h-4 w-4" />
+                        ) : null}
+                        <span>
+                            {enviando
+                                ? bloque.ultimoBloque
+                                    ? "Finalizando evaluación..."
+                                    : "Guardando bloque..."
+                                : bloque.ultimoBloque
+                                  ? "Finalizar y enviar cuestionario"
+                                  : "Siguiente bloque"}
+                        </span>
+                        {!bloque.ultimoBloque && (
+                            <ArrowRight className="h-4 w-4" />
+                        )}
                     </button>
                 </div>
             </form>
