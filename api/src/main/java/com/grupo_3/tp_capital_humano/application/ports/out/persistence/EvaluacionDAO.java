@@ -30,4 +30,8 @@ public interface EvaluacionDAO {
     void actualizarEstado(Cuestionario cuestionario);
 
     List<Evaluacion> obtenerEvaluacionesPorPuesto(Puesto puesto);
+
+    Optional<Evaluacion> obtenerEvaluacionPorId(UUID id);
+
+    List<Cuestionario> obtenerCuestionariosPorEvaluacion(Evaluacion evaluacion);
 }

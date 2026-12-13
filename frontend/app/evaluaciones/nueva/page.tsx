@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { EvaluacionHeader } from "@/features/evaluaciones/components/EvaluacionHeader";
 import {
     buscarCandidatos,
+    exportarClavesExcel,
     generarEvaluacion,
     listarPuestos,
     validarCandidatos,
@@ -43,10 +44,12 @@ export default function NuevaEvaluacionPage() {
     const [validandoPuesto, setValidandoPuesto] = useState(false);
     const [generando, setGenerando] = useState(false);
 
-    // Estado Paso 3: Evaluación creada y feedback de copia
+    // Estado Paso 3: Evaluación creada, feedback de copia y descarga Excel
     const [evaluacionCreada, setEvaluacionCreada] =
         useState<EvaluacionCreadaResponse | null>(null);
     const [claveCopiada, setClaveCopiada] = useState<string | null>(null);
+    const [exportandoExcel, setExportandoExcel] = useState(false);
+    const [mensajeExitoExcel, setMensajeExitoExcel] = useState<string | null>(null);
 
     // Mensajes globales
     const [error, setError] = useState<string | null>(null);
@@ -232,12 +235,45 @@ export default function NuevaEvaluacionPage() {
         }
     };
 
+    const handleExportarExcel = async () => {
+        if (!evaluacionCreada) {
+            return;
+        }
+        setError(null);
+        setMensajeExitoExcel(null);
+        setExportandoExcel(true);
+
+        try {
+            const { blob, nombreArchivo } = await exportarClavesExcel(
+                evaluacionCreada.evaluacionId
+            );
+            const url = window.URL.createObjectURL(blob);
+            const enlace = document.createElement("a");
+            enlace.href = url;
+            enlace.download = nombreArchivo;
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            window.URL.revokeObjectURL(url);
+            setMensajeExitoExcel(`Archivo "${nombreArchivo}" descargado correctamente.`);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Error al exportar las claves a Excel."
+            );
+        } finally {
+            setExportandoExcel(false);
+        }
+    };
+
     const handleReiniciarFlujo = () => {
         setPaso(1);
         setSeleccionados([]);
         setCodigoPuestoElegido("");
         setPuestoValidado(null);
         setEvaluacionCreada(null);
+        setMensajeExitoExcel(null);
         setError(null);
         void ejecutarBusquedaCandidatos();
     };
@@ -793,6 +829,15 @@ export default function NuevaEvaluacionPage() {
                             </div>
                         </section>
 
+                        {mensajeExitoExcel && (
+                            <div
+                                role="status"
+                                className="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 shadow-xs"
+                            >
+                                ✓ {mensajeExitoExcel}
+                            </div>
+                        )}
+
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <button
                                 type="button"
@@ -804,11 +849,13 @@ export default function NuevaEvaluacionPage() {
 
                             <button
                                 type="button"
-                                disabled
-                                title="Se habilitará al completar la Issue #25 (Exportación Excel .xls)"
-                                className="rounded-md border border-neutral-300 bg-neutral-100 px-5 py-2.5 text-sm font-medium text-neutral-500 cursor-not-allowed"
+                                disabled={exportandoExcel}
+                                onClick={() => void handleExportarExcel()}
+                                className="rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
                             >
-                                Exportar claves a Excel (.xls) — Próximamente (#25)
+                                {exportandoExcel
+                                    ? "Generando archivo Excel..."
+                                    : "Exportar claves a Excel (.xls)"}
                             </button>
                         </div>
                     </div>

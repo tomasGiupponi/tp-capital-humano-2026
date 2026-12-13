@@ -90,4 +90,14 @@ public class EvaluacionDAOImpl implements EvaluacionDAO {
         return evaluacionRepo.findByPuesto(puesto);
     }
 
+    @Override
+    public Optional<Evaluacion> obtenerEvaluacionPorId(UUID id) {
+        return evaluacionRepo.findByIdWithPuesto(id);
+    }
+
+    @Override
+    public List<Cuestionario> obtenerCuestionariosPorEvaluacion(Evaluacion evaluacion) {
+        return cuestionarioRepo.findByEvaluacionWithCandidato(evaluacion);
+    }
+
 }
