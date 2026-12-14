@@ -6,8 +6,6 @@ import {
     Briefcase,
     ClipboardCheck,
     ExternalLink,
-    GraduationCap,
-    LogIn,
     MessageSquareText,
     SlidersHorizontal,
     Users,
@@ -23,8 +21,7 @@ interface ModuloCard {
     categoria:
         | "Evaluación y Reportes"
         | "Banco de Preguntas"
-        | "Estructura y Acceso"
-        | "Portal Candidato";
+        | "Estructura y Padrón";
     icono: React.ComponentType<{ className?: string }>;
     tonoIcono: string;
 }
@@ -71,32 +68,12 @@ const MODULOS: ModuloCard[] = [
         tonoIcono: "bg-violet-50 text-violet-600 ring-violet-100",
     },
     {
-        cu: "CU 26",
-        titulo: "Completar Cuestionario",
-        descripcion:
-            "Portal del candidato con validación de clave, instrucciones, wizard por bloques sin retroceso y cronómetro.",
-        href: "/cuestionario",
-        categoria: "Portal Candidato",
-        icono: GraduationCap,
-        tonoIcono: "bg-amber-50 text-amber-600 ring-amber-100",
-    },
-    {
-        cu: "CU 01",
-        titulo: "Autenticar Usuario",
-        descripcion:
-            "Acceso dual para Consultores (LDAP) y Candidatos mediante tipo/número de documento y clave de evaluación.",
-        href: "/login",
-        categoria: "Estructura y Acceso",
-        icono: LogIn,
-        tonoIcono: "bg-slate-100 text-slate-700 ring-slate-200",
-    },
-    {
         cu: "CU 06",
         titulo: "Importar Candidatos (CSV)",
         descripcion:
             "Importación masiva delimitada por punto y coma con altas, actualizaciones y bajas lógicas de postulantes.",
         href: "/candidatos/importar",
-        categoria: "Estructura y Acceso",
+        categoria: "Estructura y Padrón",
         icono: Users,
         tonoIcono: "bg-teal-50 text-teal-600 ring-teal-100",
     },
@@ -106,7 +83,7 @@ const MODULOS: ModuloCard[] = [
         descripcion:
             "Registro de puestos o funciones con asignación de competencias y ponderaciones mínimas requeridas (0 a 10).",
         href: "/puestos/nuevo",
-        categoria: "Estructura y Acceso",
+        categoria: "Estructura y Padrón",
         icono: Briefcase,
         tonoIcono: "bg-rose-50 text-rose-600 ring-rose-100",
     },
@@ -157,26 +134,26 @@ export default function HomePage() {
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                         <Link
-                            href="/login"
+                            href="/candidatos/importar"
                             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
-                            <LogIn className="h-3.5 w-3.5 text-slate-500" />
-                            Iniciar Sesión (CU 01)
+                            <Users className="h-3.5 w-3.5 text-slate-500" />
+                            Importar Candidatos (CU 06)
                         </Link>
                         <Link
-                            href="/cuestionario"
+                            href="/orden-merito"
                             className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100/70"
                         >
-                            <GraduationCap className="h-3.5 w-3.5" />
-                            Ir al Portal Candidato
+                            <BarChart3 className="h-3.5 w-3.5" />
+                            Ver Orden de Mérito
                         </Link>
                     </div>
                 </div>
             </section>
 
-            {/* Grilla de módulos */}
+            {/* Grilla de módulos del Consultor */}
             <section aria-label="Módulos del sistema">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {MODULOS.map((modulo) => {
                         const Icono = modulo.icono;
                         return (

@@ -8,9 +8,7 @@ import {
     Briefcase,
     ChevronRight,
     ClipboardCheck,
-    GraduationCap,
     LayoutDashboard,
-    LogIn,
     LogOut,
     Menu,
     MessageSquareText,
@@ -156,7 +154,6 @@ function SidebarContenido({
     onNavegar?: () => void;
 }) {
     const router = useRouter();
-    const sesion = useSesion();
 
     const estaActivo = (item: NavItem): boolean => {
         if (item.href === "/") {
@@ -267,36 +264,16 @@ function SidebarContenido({
                 </div>
             </nav>
 
-            {/* Footer del sidebar: Portal Candidato + Sesión */}
+            {/* Footer del sidebar: Sesión del consultor */}
             <div className="border-t border-white/[0.07] p-3 space-y-1">
-                <Link
-                    href="/cuestionario"
-                    onClick={onNavegar}
-                    className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300/90 transition-colors hover:bg-indigo-500/15 hover:text-indigo-200"
+                <button
+                    type="button"
+                    onClick={manejarSalir}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-rose-300"
                 >
-                    <GraduationCap className="h-[18px] w-[18px] shrink-0 text-indigo-400" />
-                    <span className="truncate">Portal Candidato</span>
-                </Link>
-
-                {sesion ? (
-                    <button
-                        type="button"
-                        onClick={manejarSalir}
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-rose-300"
-                    >
-                        <LogOut className="h-[18px] w-[18px] shrink-0" />
-                        <span>Cerrar sesión</span>
-                    </button>
-                ) : (
-                    <Link
-                        href="/login"
-                        onClick={onNavegar}
-                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white"
-                    >
-                        <LogIn className="h-[18px] w-[18px] shrink-0" />
-                        <span>Iniciar sesión</span>
-                    </Link>
-                )}
+                    <LogOut className="h-[18px] w-[18px] shrink-0" />
+                    <span>Cerrar sesión</span>
+                </button>
             </div>
         </div>
     );
@@ -318,7 +295,13 @@ function AppShellContenido({ children }: { children: React.ReactNode }) {
             if (!esLogin) {
                 rutaRedireccion = "/login";
             }
+        } else if (sesion.tipoAcceso === "CONSULTOR") {
+            // El consultor no puede acceder al portal de cuestionarios (CU 26) ni volver al login sin cerrar sesión
+            if (esLogin || esCuestionario) {
+                rutaRedireccion = "/";
+            }
         } else if (sesion.tipoAcceso === "CANDIDATO" && !esCuestionario) {
+            // El candidato solo puede permanecer en su cuestionario (CU 26)
             rutaRedireccion = sesion.claveCuestionario
                 ? `/cuestionario?clave=${encodeURIComponent(sesion.claveCuestionario)}`
                 : "/cuestionario";
@@ -348,13 +331,8 @@ function AppShellContenido({ children }: { children: React.ReactNode }) {
 
     // Vista limpia sin sidebar para Login (CU 01) y Portal del Candidato (CU 26)
     if (esRutaEnfocada(pathname)) {
-        const esConsultorLogueado = sesion?.tipoAcceso === "CONSULTOR";
         const esCandidatoLogueado = sesion?.tipoAcceso === "CANDIDATO";
-        const hrefMarca = esConsultorLogueado
-            ? "/"
-            : esCandidatoLogueado
-              ? "/cuestionario"
-              : "/login";
+        const hrefMarca = esCandidatoLogueado ? "/cuestionario" : "/login";
 
         return (
             <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
@@ -378,14 +356,6 @@ function AppShellContenido({ children }: { children: React.ReactNode }) {
                         </Link>
 
                         <div className="flex items-center gap-2.5">
-                            {esConsultorLogueado && (
-                                <Link
-                                    href="/"
-                                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900"
-                                >
-                                    Panel Consultor
-                                </Link>
-                            )}
                             {sesion && (
                                 <button
                                     type="button"
@@ -497,16 +467,6 @@ function AppShellContenido({ children }: { children: React.ReactNode }) {
 
                     {/* Perfil / Sesión real */}
                     <div className="flex shrink-0 items-center gap-3">
-                        {!sesion && (
-                            <Link
-                                href="/login"
-                                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700"
-                            >
-                                <LogIn className="h-3.5 w-3.5" />
-                                Iniciar sesión
-                            </Link>
-                        )}
-
                         <div className="flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-slate-50/70 py-1 pl-1.5 pr-3">
                             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-semibold text-white">
                                 {inicialesDe(nombreMostrado)}
