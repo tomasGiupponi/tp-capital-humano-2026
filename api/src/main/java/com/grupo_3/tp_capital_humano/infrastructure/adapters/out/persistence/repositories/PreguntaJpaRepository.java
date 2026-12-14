@@ -16,7 +16,7 @@ public interface PreguntaJpaRepository extends JpaRepository<Pregunta, UUID> {
             SELECT p FROM Pregunta p
                 WHERE (:competencia IS NULL OR p.factor.competencia = :competencia)
                 AND (:factor IS NULL OR p.factor = :factor)
-                AND (:nombrePregunta IS NULL OR LOWER(p.nombre) LIKE LOWER(CONCAT('%', :nombrePregunta, '%')))
+                AND (CAST(:nombrePregunta AS string) IS NULL OR LOWER(p.nombre) LIKE LOWER(CONCAT('%', CAST(:nombrePregunta AS string), '%')))
                 AND p.activa = true
                 """)
     List<Pregunta> buscarByFiltros(@Param("competencia") Competencia competencia,
