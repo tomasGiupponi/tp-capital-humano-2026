@@ -28,6 +28,16 @@ public interface GestionCuestionarios {
     Cuestionario iniciarCuestionario(String clave);
 
     /**
+     * Valida la elegibilidad de un cuestionario y devuelve sus instrucciones y datos previos
+     * sin iniciar el temporizador ni consumir un acceso.
+     *
+     * @param clave clave alfanumérica única del cuestionario.
+     * @return DTO con instrucciones, tiempo disponible y bloque pendiente.
+     * @throws CuestionarioBloqueadoException si el cuestionario se encuentra bloqueado o vencido.
+     */
+    InicioCuestionarioResponseDTO previsualizarCuestionario(String clave);
+
+    /**
      * Inicia o retoma un cuestionario a partir de su clave única y proyecta los datos
      * necesarios para presentar las instrucciones, el tiempo restante y el bloque pendiente.
      *

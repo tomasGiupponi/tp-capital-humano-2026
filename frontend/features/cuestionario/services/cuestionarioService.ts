@@ -119,7 +119,29 @@ async function construirErrorCuestionario(
     });
 }
 
-// Llama al POST /iniciar para validar la clave y traer instrucciones + bloque pendiente
+// Llama al POST /previsualizar para validar la clave y mostrar instrucciones sin iniciar el reloj
+export async function previsualizarCuestionarioPorClave(
+    clave: string
+): Promise<InicioCuestionarioResponse> {
+    const res = await ejecutarFetch(`${CUESTIONARIOS_ENDPOINT}/previsualizar`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ clave: clave.trim().toUpperCase() }),
+    });
+
+    if (!res.ok) {
+        throw await construirErrorCuestionario(
+            res,
+            "No fue posible acceder al cuestionario solicitado."
+        );
+    }
+
+    return (await res.json()) as InicioCuestionarioResponse;
+}
+
+// Llama al POST /iniciar al aceptar las instrucciones: inicia el tiempo y registra el acceso
 export async function iniciarCuestionarioPorClave(
     clave: string
 ): Promise<InicioCuestionarioResponse> {

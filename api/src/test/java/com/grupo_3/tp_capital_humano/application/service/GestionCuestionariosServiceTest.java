@@ -172,6 +172,75 @@ class GestionCuestionariosServiceTest {
     class IngresoCuestionarioTests {
 
         @Test
+        @DisplayName("Previsualiza ACTIVO sin iniciar el reloj, sin pasar a EN_PROCESO ni consumir acceso")
+        void previsualizarCuestionario_desdeActivo_noIniciaRelojNiIncrementaAcceso() {
+            Cuestionario cuestionario = crearCuestionarioDosBloques(
+                    "ACTIVO01", NombreEstadoCuestionario.ACTIVO, null, LocalDateTime.now().plusDays(7), 0, false);
+
+            when(evaluacionDAO.obtenerCuestionarioPorClave("ACTIVO01")).thenReturn(Optional.of(cuestionario));
+            when(configuracionDAO.obtenerConfiguracionCuestionario()).thenReturn(Optional.of(configuracion));
+
+            InicioCuestionarioResponseDTO response = service.previsualizarCuestionario("activo01");
+
+            assertAll(
+                    () -> assertEquals(NombreEstadoCuestionario.ACTIVO, response.getEstado()),
+                    () -> assertEquals(0, response.getCantidadAccesos()),
+                    () -> assertNull(response.getFechaHoraInicio()),
+                    () -> assertEquals(configuracion.getTiempoMaximo() * 60L, response.getTiempoRestanteSegundos()),
+                    () -> assertEquals(1, response.getBloquePendiente().getNroBloque())
+            );
+            verify(evaluacionDAO, never()).actualizarEstado(any());
+        }
+
+        @Test
+        @DisplayName("Previsualiza EN_PROCESO válido sin consumir un acceso adicional")
+        void previsualizarCuestionario_enProcesoValido_noIncrementaAcceso() {
+            Cuestionario cuestionario = crearCuestionarioDosBloques(
+                    "PROCES01", NombreEstadoCuestionario.EN_PROCESO,
+                    LocalDateTime.now().minusMinutes(10), LocalDateTime.now().plusDays(5), 1, true);
+
+            when(evaluacionDAO.obtenerCuestionarioPorClave("PROCES01")).thenReturn(Optional.of(cuestionario));
+            when(configuracionDAO.obtenerConfiguracionCuestionario()).thenReturn(Optional.of(configuracion));
+
+            InicioCuestionarioResponseDTO response = service.previsualizarCuestionario("PROCES01");
+
+            assertAll(
+                    () -> assertEquals(NombreEstadoCuestionario.EN_PROCESO, response.getEstado()),
+                    () -> assertEquals(1, response.getCantidadAccesos()),
+                    () -> assertEquals(2, response.getBloquePendiente().getNroBloque())
+            );
+            verify(evaluacionDAO, never()).actualizarEstado(any());
+        }
+
+        @Test
+        @DisplayName("Previsualiza ACTIVO vencido -> pasa a SIN_CONTESTAR y lanza CuestionarioBloqueadoException")
+        void previsualizarCuestionario_activoVencido_pasaASinContestar() {
+            Cuestionario cuestionario = crearCuestionarioDosBloques(
+                    "VENCID01", NombreEstadoCuestionario.ACTIVO, null, LocalDateTime.now().minusDays(2), 0, false);
+
+            when(evaluacionDAO.obtenerCuestionarioPorClave("VENCID01")).thenReturn(Optional.of(cuestionario));
+            when(configuracionDAO.obtenerConfiguracionCuestionario()).thenReturn(Optional.of(configuracion));
+
+            assertThrows(CuestionarioBloqueadoException.class, () -> service.previsualizarCuestionario("VENCID01"));
+            assertEquals(NombreEstadoCuestionario.SIN_CONTESTAR, cuestionario.getNombreEstado());
+            verify(evaluacionDAO).actualizarEstado(cuestionario);
+        }
+
+        @Test
+        @DisplayName("Previsualiza COMPLETO -> rechaza con CuestionarioBloqueadoException")
+        void previsualizarCuestionario_yaCompleto_lanzaBloqueado() {
+            Cuestionario cuestionario = crearCuestionarioDosBloques(
+                    "COMPLE01", NombreEstadoCuestionario.COMPLETO,
+                    LocalDateTime.now().minusHours(2), LocalDateTime.now().minusHours(1), 1, true);
+
+            when(evaluacionDAO.obtenerCuestionarioPorClave("COMPLE01")).thenReturn(Optional.of(cuestionario));
+            when(configuracionDAO.obtenerConfiguracionCuestionario()).thenReturn(Optional.of(configuracion));
+
+            assertThrows(CuestionarioBloqueadoException.class, () -> service.previsualizarCuestionario("COMPLE01"));
+            verify(evaluacionDAO, never()).actualizarEstado(any());
+        }
+
+        @Test
         @DisplayName("Inicia cuestionario ACTIVO -> EN_PROCESO, fija fechaHoraInicio e incrementa acceso")
         void iniciarYObtenerSesion_desdeActivo_transicionaAEnProcesoYRetornaPrimerBloque() {
             Cuestionario cuestionario = crearCuestionarioDosBloques(

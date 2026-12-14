@@ -23,6 +23,7 @@ import { CuestionarioHeader } from "@/features/cuestionario/components/Cuestiona
 import { WizardBloque } from "@/features/cuestionario/components/WizardBloque";
 import {
     iniciarCuestionarioPorClave,
+    previsualizarCuestionarioPorClave,
     responderBloqueCuestionario,
 } from "@/features/cuestionario/services/cuestionarioService";
 import {
@@ -76,6 +77,7 @@ function CuestionarioContenido() {
         useState<RespuestaBloqueResponse | null>(null);
 
     const [cargando, setCargando] = useState(false);
+    const [iniciandoEvaluacion, setIniciandoEvaluacion] = useState(false);
     const [enviandoBloque, setEnviandoBloque] = useState(false);
     const [errorBloqueo, setErrorBloqueo] =
         useState<ErrorIngresoCuestionario | null>(null);
@@ -86,8 +88,8 @@ function CuestionarioContenido() {
     // Evita ejecutar dos veces POST /iniciar en modo estricto de React para la misma clave autenticada
     const claveAutoProcesadaRef = useRef<string | null>(null);
 
-    // Valida la clave autenticada contra el backend y carga las instrucciones + primer bloque pendiente
-    const ejecutarIngreso = useCallback(async (claveAEnviar: string) => {
+    // Previsualiza el cuestionario sin iniciar el cronómetro ni consumir accesos hasta que el candidato acepte
+    const ejecutarPrevisualizacion = useCallback(async (claveAEnviar: string) => {
         const normalizada = claveAEnviar.trim().toUpperCase();
         setErrorBloqueo(null);
         setErrorEnvioBloque(null);
@@ -107,7 +109,7 @@ function CuestionarioContenido() {
 
         setCargando(true);
         try {
-            const respuesta = await iniciarCuestionarioPorClave(normalizada);
+            const respuesta = await previsualizarCuestionarioPorClave(normalizada);
             setSesion(respuesta);
             setBloqueActual(respuesta.bloquePendiente);
             setBloquesContestados(respuesta.bloquesContestados);
@@ -138,7 +140,7 @@ function CuestionarioContenido() {
         }
     }, []);
 
-    // Ingreso automático con la clave validada en CU 01 (Login de Candidato)
+    // Carga previa automática con la clave validada en el inicio de sesión
     useEffect(() => {
         if (!claveAutenticada) {
             return;
@@ -147,8 +149,8 @@ function CuestionarioContenido() {
             return;
         }
         claveAutoProcesadaRef.current = claveAutenticada;
-        void ejecutarIngreso(claveAutenticada);
-    }, [claveAutenticada, ejecutarIngreso]);
+        void ejecutarPrevisualizacion(claveAutenticada);
+    }, [claveAutenticada, ejecutarPrevisualizacion]);
 
     // Limpia el estado local al salir del portal para que otro candidato arranque desde cero (<Activity>)
     useEffect(() => {
@@ -192,12 +194,43 @@ function CuestionarioContenido() {
         router.replace("/login");
     };
 
-    const handleAceptarInstrucciones = () => {
-        if (!sesion || !bloqueActual) {
+    const handleAceptarInstrucciones = async () => {
+        if (!claveAutenticada || iniciandoEvaluacion) {
             return;
         }
         setErrorEnvioBloque(null);
-        setEtapa("BLOQUE");
+        setIniciandoEvaluacion(true);
+        try {
+            // Recién al aceptar las instrucciones el backend inicia el reloj y registra el acceso
+            const respuesta = await iniciarCuestionarioPorClave(claveAutenticada);
+            setSesion(respuesta);
+            setBloqueActual(respuesta.bloquePendiente);
+            setBloquesContestados(respuesta.bloquesContestados);
+            setTiempoRestanteSegundos(respuesta.tiempoRestanteSegundos);
+            setResultadoFinal(null);
+            setEtapa("BLOQUE");
+        } catch (err) {
+            setSesion(null);
+            setBloqueActual(null);
+            setEtapa("INGRESO");
+            if (err instanceof ErrorIngresoCuestionario) {
+                setErrorBloqueo(err);
+            } else {
+                setErrorBloqueo(
+                    new ErrorIngresoCuestionario({
+                        status: 500,
+                        motivo: "CONEXION",
+                        titulo: "Error al iniciar la evaluación",
+                        mensaje:
+                            err instanceof Error
+                                ? err.message
+                                : "No se pudo iniciar el cuestionario.",
+                    })
+                );
+            }
+        } finally {
+            setIniciandoEvaluacion(false);
+        }
     };
 
     // Envía las respuestas del bloque actual; si es el último pasa a FINALIZADO, si no avanza al siguiente
@@ -433,19 +466,23 @@ function CuestionarioContenido() {
                             <button
                                 type="button"
                                 onClick={handleSalirAlLogin}
-                                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                                disabled={iniciandoEvaluacion}
+                                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 Cancelar
                             </button>
                             <button
                                 type="button"
-                                onClick={handleAceptarInstrucciones}
-                                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
+                                onClick={() => void handleAceptarInstrucciones()}
+                                disabled={iniciandoEvaluacion}
+                                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <span>
-                                    {bloquesContestados > 0
-                                        ? `Aceptar y continuar al Bloque ${bloqueActual.nroBloque}`
-                                        : "Aceptar y comenzar"}
+                                    {iniciandoEvaluacion
+                                        ? "Iniciando evaluación..."
+                                        : bloquesContestados > 0
+                                          ? `Aceptar y continuar al Bloque ${bloqueActual.nroBloque}`
+                                          : "Aceptar y comenzar"}
                                 </span>
                                 <ArrowRight className="h-4 w-4" />
                             </button>
