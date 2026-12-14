@@ -1,0 +1,226 @@
+@startuml
+skinparam style strictuml
+title CU028 - Emitir Orden de Mérito
+
+' =========================================================
+' ESTILOS VISUALES Y ESPACIADO
+' =========================================================
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam participantPadding 18
+skinparam boxPadding 10
+skinparam sequenceMessageDistance 26
+skinparam responseMessageBelowArrow true
+
+skinparam sequenceArrowColor #334155
+skinparam sequenceArrowThickness 1.2
+skinparam sequenceLifeLineBorderColor #2563EB
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+
+skinparam sequenceGroupBorderColor #64748B
+skinparam sequenceGroupBorderThickness 1.2
+skinparam sequenceGroupBackgroundColor #F8FAFC
+skinparam sequenceGroupHeaderFontStyle bold
+skinparam sequenceGroupHeaderFontSize 11
+
+skinparam noteBackgroundColor #FEF9C3
+skinparam noteBorderColor #CA8A04
+skinparam noteFontColor #713F12
+skinparam noteFontSize 11
+
+skinparam sequenceDividerBackgroundColor #F1F5F9
+skinparam sequenceDividerBorderColor #94A3B8
+skinparam sequenceDividerFontStyle bold
+skinparam sequenceDividerFontSize 11
+
+skinparam actor {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+skinparam boundary {
+    BackgroundColor #DBEAFE
+    BorderColor #2563EB
+    FontColor #1E3A8A
+}
+skinparam control {
+    BackgroundColor #FEF3C7
+    BorderColor #D97706
+    FontColor #78350F
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+    FontColor #064E3B
+}
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+    FontColor #0F172A
+}
+skinparam participant {
+    BackgroundColor #F3E8FF
+    BorderColor #7E22CE
+    FontColor #4C1D95
+}
+
+autonumber "<b>00.</b> "
+
+' =========================================================
+' PARTICIPANTES POR CAPA
+' =========================================================
+box "Actor" #F8FAFC
+    actor Consultor
+end box
+
+box "Capa Web REST (Boundary)" #EFF6FF
+    boundary OrdenMeritoRestController
+    boundary GlobalExceptionHandler
+end box
+
+box "Capa de Servicio" #FFFBEB
+    control OrdenMeritoServiceImpl
+end box
+
+box "DTOs" #FAF5FF
+    participant PuestoResumenOrdenDTO <<DTO>>
+    participant EvaluacionResumenDTO <<DTO>>
+    participant OrdenMeritoDTO <<DTO>>
+    participant ItemOrdenMeritoDTO <<DTO>>
+end box
+
+box "Capa de Dominio" #FAFAFA
+    entity Puesto
+    entity PonderacionPuesto
+    entity Cuestionario
+    entity ResultadoCompetencia
+end box
+
+box "Capa de Persistencia (DAO)" #F0FDF4
+    database PuestoDAO
+    database EvaluacionDAO
+end box
+
+box "Externo" #F8FAFC
+    participant Impresora <<dispositivo>>
+end box
+
+' =========================================================
+' FLUJO DE SECUENCIA
+' =========================================================
+
+== Pasos 1 a 4: Búsqueda de Puestos con Resumen de Evaluaciones ==
+
+Consultor -> OrdenMeritoRestController ++ : GET /api/orden-merito/puestos?codigo&nombre&empresa
+OrdenMeritoRestController -> OrdenMeritoServiceImpl ++ : buscarPuestosConResumen(codigo, nombre, empresa)
+
+OrdenMeritoServiceImpl -> PuestoDAO ++ : buscarPorFiltros(codigo, nombre, empresa)
+PuestoDAO --> OrdenMeritoServiceImpl -- : List<Puesto>
+
+loop por cada puesto encontrado
+    OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerEvaluacionesPorPuesto(puesto)
+    EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<Evaluacion>
+
+    loop por cada evaluación del puesto
+        OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerCuestionariosPorEvaluacion(evaluacion)
+        EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<Cuestionario>
+    end
+
+    OrdenMeritoServiceImpl -> PuestoResumenOrdenDTO ** : new PuestoResumenOrdenDTO(puesto, cantidadEvaluaciones, cantidadCandidatos, evaluacionesCompletas)
+end
+
+OrdenMeritoServiceImpl --> OrdenMeritoRestController -- : List<PuestoResumenOrdenDTO>
+OrdenMeritoRestController --> Consultor -- : 200 OK (grilla de puestos con contadores)
+
+== Pasos 5 y 6: Selección del Puesto y sus Evaluaciones ==
+
+loop hasta seleccionar un puesto que posea evaluaciones (Flujo 6.A vuelve al paso 4)
+    Consultor -> OrdenMeritoRestController ++ : GET /api/orden-merito/puesto/{codigo}/evaluaciones
+    OrdenMeritoRestController -> OrdenMeritoServiceImpl ++ : obtenerEvaluacionesDePuesto(codigo)
+
+    OrdenMeritoServiceImpl -> PuestoDAO ++ : obtenerConCompetencias(codigo)
+    PuestoDAO --> OrdenMeritoServiceImpl -- : Optional<Puesto>
+
+    OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerEvaluacionesPorPuesto(puesto)
+    EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<Evaluacion>
+
+    alt El puesto no posee evaluaciones (Flujo 6.A)
+        OrdenMeritoServiceImpl --> GlobalExceptionHandler ++ : IllegalStateException
+        GlobalExceptionHandler --> Consultor -- : 409 Conflict ("El puesto seleccionado no posee evaluaciones asociadas.")
+    else Existen evaluaciones
+        loop por cada evaluación del puesto
+            OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerCuestionariosPorEvaluacion(evaluacion)
+            EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<Cuestionario>
+            OrdenMeritoServiceImpl -> EvaluacionResumenDTO ** : new EvaluacionResumenDTO(evaluacion, cantidadCandidatos, cuestionariosCompletos)
+        end
+        OrdenMeritoServiceImpl --> OrdenMeritoRestController : List<EvaluacionResumenDTO>
+        OrdenMeritoRestController --> Consultor : 200 OK (selector de evaluaciones específicas o TODAS)
+    end
+    deactivate OrdenMeritoServiceImpl
+    deactivate OrdenMeritoRestController
+end
+
+== Paso 7: Emisión del Orden de Mérito Clasificado en 3 Bloques ==
+
+Consultor -> OrdenMeritoRestController ++ : GET /api/orden-merito/puesto/{codigo}?evaluacionIds=...
+note right of OrdenMeritoRestController : Si evaluacionIds se omite o está vacío,\nse incluyen TODAS las evaluaciones del puesto
+OrdenMeritoRestController -> OrdenMeritoServiceImpl ++ : generarOrdenMerito(codigo, evaluacionIds)
+
+OrdenMeritoServiceImpl -> PuestoDAO ++ : obtenerConCompetencias(codigo)
+PuestoDAO --> OrdenMeritoServiceImpl -- : Optional<Puesto>
+
+OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerEvaluacionesPorPuesto(puesto)
+EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<Evaluacion>
+
+OrdenMeritoServiceImpl -> OrdenMeritoServiceImpl : filtrarEvaluaciones(todas, evaluacionIds)
+
+OrdenMeritoServiceImpl -> Puesto ++ : getPonderaciones()
+Puesto --> OrdenMeritoServiceImpl -- : List<PonderacionPuesto>
+
+loop por cada evaluación seleccionada
+    OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerCuestionariosPorEvaluacion(evaluacion)
+    EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<Cuestionario>
+
+    loop por cada cuestionario de la evaluación
+        OrdenMeritoServiceImpl -> Cuestionario ++ : getNombreEstado()
+        Cuestionario --> OrdenMeritoServiceImpl -- : estado
+
+        alt estado == COMPLETO
+            OrdenMeritoServiceImpl -> EvaluacionDAO ++ : obtenerResultadosPorCuestionario(cuestionario)
+            EvaluacionDAO --> OrdenMeritoServiceImpl -- : List<ResultadoCompetencia>
+
+            loop por cada PonderacionPuesto requerida del puesto
+                OrdenMeritoServiceImpl -> ResultadoCompetencia ++ : getPuntaje()
+                ResultadoCompetencia --> OrdenMeritoServiceImpl -- : puntajeObtenido
+                OrdenMeritoServiceImpl -> PonderacionPuesto ++ : getPonderacion()
+                PonderacionPuesto --> OrdenMeritoServiceImpl -- : ponderacionMinima
+            end
+            note right of OrdenMeritoServiceImpl : Promedio global de competencias.\nAprobado si TODAS las competencias\ncumplen puntajeObtenido >= ponderacionMinima
+
+            OrdenMeritoServiceImpl -> ItemOrdenMeritoDTO ** : new ItemOrdenMeritoDTO(candidato, puntajeGlobal, COMPLETO, datosAdicionales)
+            note right of ItemOrdenMeritoDTO : Observación (2): Inicio, Fin y Cantidad de Accesos.\nSe agrega a aprobados o a noAprobados
+        else ACTIVO, EN_PROCESO, INCOMPLETO o SIN_CONTESTAR
+            OrdenMeritoServiceImpl -> ItemOrdenMeritoDTO ** : new ItemOrdenMeritoDTO(candidato, null, estado, datosAdicionales)
+            note right of ItemOrdenMeritoDTO : Observación (1): puntajeObtenido = null.\nObservación (2): Inicio, Último ingreso y Accesos.\nSe agrega a noCompletos
+        end
+    end
+end
+
+OrdenMeritoServiceImpl -> OrdenMeritoServiceImpl : ordenar aprobados (desc, asigna posicion 1..N),\nnoAprobados (desc) y noCompletos (por estado)
+
+OrdenMeritoServiceImpl -> OrdenMeritoDTO ** : new OrdenMeritoDTO(puesto, fechaEmision, aprobados, noAprobados, noCompletos, items, totales)
+
+OrdenMeritoServiceImpl --> OrdenMeritoRestController -- : OrdenMeritoDTO
+OrdenMeritoRestController --> Consultor -- : 200 OK (reporte de Orden de Mérito en 3 bloques)
+
+== Pasos 8 a 10: Impresión y Fin ==
+
+opt El consultor selecciona Imprimir
+    Consultor -> Impresora ++ : window.print() (vista imprimible del reporte)
+    Impresora --> Consultor -- : listado impreso / PDF
+end
+
+@enduml

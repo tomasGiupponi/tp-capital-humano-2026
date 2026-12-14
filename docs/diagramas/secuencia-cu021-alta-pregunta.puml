@@ -1,0 +1,238 @@
+@startuml
+skinparam style strictuml
+title CU021 - Dar de alta Pregunta (Regla Suma de Ponderaciones = 10)
+
+' =========================================================
+' ESTILOS VISUALES Y ESPACIADO
+' =========================================================
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam participantPadding 28
+skinparam boxPadding 14
+skinparam sequenceMessageDistance 28
+skinparam responseMessageBelowArrow true
+
+skinparam sequenceArrowColor #334155
+skinparam sequenceArrowThickness 1.2
+skinparam sequenceLifeLineBorderColor #2563EB
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+
+skinparam sequenceGroupBorderColor #64748B
+skinparam sequenceGroupBorderThickness 1.2
+skinparam sequenceGroupBackgroundColor #F8FAFC
+skinparam sequenceGroupHeaderFontStyle bold
+skinparam sequenceGroupHeaderFontSize 11
+
+skinparam noteBackgroundColor #FEF9C3
+skinparam noteBorderColor #CA8A04
+skinparam noteFontColor #713F12
+skinparam noteFontSize 11
+
+skinparam sequenceDividerBackgroundColor #F1F5F9
+skinparam sequenceDividerBorderColor #94A3B8
+skinparam sequenceDividerFontStyle bold
+skinparam sequenceDividerFontSize 11
+
+skinparam actor {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+skinparam boundary {
+    BackgroundColor #DBEAFE
+    BorderColor #2563EB
+    FontColor #1E3A8A
+}
+skinparam control {
+    BackgroundColor #FEF3C7
+    BorderColor #D97706
+    FontColor #78350F
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+    FontColor #064E3B
+}
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+    FontColor #0F172A
+}
+skinparam participant {
+    BackgroundColor #F3E8FF
+    BorderColor #7E22CE
+    FontColor #4C1D95
+}
+
+autonumber "<b>00.</b> "
+
+' =========================================================
+' PARTICIPANTES POR CAPA
+' =========================================================
+box "Actor" #F8FAFC
+    actor Consultor
+end box
+
+box "Capa Web REST (Boundary)" #EFF6FF
+    boundary CompetenciaFactorRestController
+    boundary OpcionRespuestaRestController
+    boundary PreguntaRestController
+    boundary GlobalExceptionHandler
+end box
+
+box "Capa de Servicio (SRP)" #FFFBEB
+    control GestionEstructuraServiceImpl
+    control GestionOpcionesServiceImpl
+    control GestionPreguntasServiceImpl
+end box
+
+box "Capa de Dominio" #FAFAFA
+    entity OpcionDeRespuesta
+    entity Pregunta
+    entity PreguntaValorOpcion
+end box
+
+box "Capa de Persistencia (DAO)" #F0FDF4
+    database CompetenciaDAO
+    database PreguntaDAO
+end box
+
+' =========================================================
+' FLUJO DE SECUENCIA
+' =========================================================
+
+note over Consultor, PreguntaRestController : Invocado desde /preguntas/nueva (CU020 -> botón Nuevo)
+
+loop mientras el actor elija "SI" en "¿Desea cargar otra pregunta?" (Flujo 5.A)
+
+    == Paso 1: Carga Inicial de Catálogos en /preguntas/nueva ==
+
+    Consultor -> CompetenciaFactorRestController : GET /api/competencias
+    activate CompetenciaFactorRestController
+    CompetenciaFactorRestController -> GestionEstructuraServiceImpl : listarCompetencias(null)
+    activate GestionEstructuraServiceImpl
+    GestionEstructuraServiceImpl -> CompetenciaDAO : buscarPorNombre(null)
+    activate CompetenciaDAO
+    CompetenciaDAO --> GestionEstructuraServiceImpl : List<Competencia>
+    deactivate CompetenciaDAO
+    GestionEstructuraServiceImpl --> CompetenciaFactorRestController : List<CompetenciaDTO>
+    deactivate GestionEstructuraServiceImpl
+    CompetenciaFactorRestController --> Consultor : 200 OK (competencias activas)
+    deactivate CompetenciaFactorRestController
+
+    Consultor -> OpcionRespuestaRestController : GET /api/opciones-respuesta
+    activate OpcionRespuestaRestController
+    OpcionRespuestaRestController -> GestionOpcionesServiceImpl : buscarOpciones(null)
+    activate GestionOpcionesServiceImpl
+    GestionOpcionesServiceImpl -> PreguntaDAO : buscarOpcionesDeRespuesta("")
+    activate PreguntaDAO
+    PreguntaDAO --> GestionOpcionesServiceImpl : List<OpcionDeRespuesta>
+    deactivate PreguntaDAO
+    GestionOpcionesServiceImpl -> OpcionDeRespuesta : getValores()
+    activate OpcionDeRespuesta
+    OpcionDeRespuesta --> GestionOpcionesServiceImpl : List<ValorOpcion> (ordenados 1..N)
+    deactivate OpcionDeRespuesta
+    GestionOpcionesServiceImpl --> OpcionRespuestaRestController : List<OpcionRespuestaResponseDTO>
+    deactivate GestionOpcionesServiceImpl
+    OpcionRespuestaRestController --> Consultor : 200 OK (opciones con sus valores ordenados)
+    deactivate OpcionRespuestaRestController
+
+    == Paso 2: Selección de Competencia/Factor, Ponderaciones y Validación ==
+
+    loop hasta que la pregunta se registre correctamente (Flujos 2.A, 2.B y 2.C vuelven al paso 2)
+
+        opt Selecciona o cambia la Competencia
+            Consultor -> CompetenciaFactorRestController : GET /api/competencias/{codigo}/factores
+            activate CompetenciaFactorRestController
+            CompetenciaFactorRestController -> GestionEstructuraServiceImpl : listarFactoresPorCompetencia(codigo)
+            activate GestionEstructuraServiceImpl
+            GestionEstructuraServiceImpl -> CompetenciaDAO : obtenerFactores(competencia)
+            activate CompetenciaDAO
+            CompetenciaDAO --> GestionEstructuraServiceImpl : List<Factor>
+            deactivate CompetenciaDAO
+            GestionEstructuraServiceImpl --> CompetenciaFactorRestController : List<FactorDTO>
+            deactivate GestionEstructuraServiceImpl
+            CompetenciaFactorRestController --> Consultor : 200 OK (factores activos)
+            deactivate CompetenciaFactorRestController
+        end
+
+        note right of Consultor : Al elegir Opción de Respuesta en el cliente,\nse renderiza la grilla Orden / Descripción / Ponderación\ncon suma en vivo (objetivo: 10 puntos)
+
+        break Presiona "Cancelar" (Flujo 1.A.2)
+            Consultor -> PreguntaRestController : cancelar y volver a /preguntas
+        end
+
+        Consultor -> PreguntaRestController : POST /api/preguntas (CrearPreguntaRequestDTO)
+        activate PreguntaRestController
+        note right of PreguntaRestController : Bean Validation (@Valid):\nvalida campos obligatorios, longitudes\ny rangos [0..10]
+
+        alt Fallo de @Valid (Flujos 2.A / 2.B)
+            PreguntaRestController -> GlobalExceptionHandler : MethodArgumentNotValidException
+            activate GlobalExceptionHandler
+            GlobalExceptionHandler --> Consultor : 400 Bad Request (ErrorResponse con erroresValidacion)
+            deactivate GlobalExceptionHandler
+        else Request sintácticamente válido
+            PreguntaRestController -> GestionPreguntasServiceImpl : darDeAltaPregunta(request)
+            activate GestionPreguntasServiceImpl
+
+            GestionPreguntasServiceImpl -> CompetenciaDAO : buscarPorNombre("")
+            activate CompetenciaDAO
+            CompetenciaDAO --> GestionPreguntasServiceImpl : List<Competencia> (resuelve competencia activa)
+            deactivate CompetenciaDAO
+
+            GestionPreguntasServiceImpl -> CompetenciaDAO : obtenerFactores(competencia)
+            activate CompetenciaDAO
+            CompetenciaDAO --> GestionPreguntasServiceImpl : List<Factor> (resuelve factor activo)
+            deactivate CompetenciaDAO
+
+            GestionPreguntasServiceImpl -> PreguntaDAO : buscar(null, null, "")
+            activate PreguntaDAO
+            PreguntaDAO --> GestionPreguntasServiceImpl : List<Pregunta> (valida unicidad de nombre global y enunciado en el factor)
+            deactivate PreguntaDAO
+
+            GestionPreguntasServiceImpl -> PreguntaDAO : buscarOpcionesDeRespuesta("")
+            activate PreguntaDAO
+            PreguntaDAO --> GestionPreguntasServiceImpl : List<OpcionDeRespuesta> (resuelve opción activa)
+            deactivate PreguntaDAO
+
+            GestionPreguntasServiceImpl -> OpcionDeRespuesta : getValores()
+            activate OpcionDeRespuesta
+            OpcionDeRespuesta --> GestionPreguntasServiceImpl : List<ValorOpcion>
+            deactivate OpcionDeRespuesta
+
+            GestionPreguntasServiceImpl -> GestionPreguntasServiceImpl : validarYResolverPonderaciones(opcion, ponderaciones)
+            note right of GestionPreguntasServiceImpl : Valida cobertura exacta de todos los ValorOpcion activos,\nsin repetidos, rango [0..10] y |Σ ponderaciones - 10.0| <= 1e-6
+
+            alt Nombre/enunciado duplicado o Σ ponderaciones != 10 (Flujo 2.C)
+                GestionPreguntasServiceImpl --> GlobalExceptionHandler : PonderacionInvalidaException / IllegalArgumentException
+                activate GlobalExceptionHandler
+                GlobalExceptionHandler --> Consultor : 400 Bad Request (ErrorResponse con mensaje exacto)
+                deactivate GlobalExceptionHandler
+            else Validaciones de negocio superadas (Paso 3)
+                GestionPreguntasServiceImpl -> Pregunta ** : new Pregunta(nombre, enunciado, descripcion, SINGLE_CHOICE, factor, opcion)
+                loop por cada ValorOpcion activo validado
+                    GestionPreguntasServiceImpl -> PreguntaValorOpcion ** : new PreguntaValorOpcion(pregunta, valorOpcion, ponderacion)
+                end
+
+                GestionPreguntasServiceImpl -> PreguntaDAO : guardar(pregunta)
+                activate PreguntaDAO
+                PreguntaDAO --> GestionPreguntasServiceImpl : ok (UUID asignado)
+                deactivate PreguntaDAO
+
+                GestionPreguntasServiceImpl --> PreguntaRestController : PreguntaDetalleDTO
+                PreguntaRestController --> Consultor : 201 Created (PreguntaDetalleDTO)\n"La Pregunta <nombre> se ha creado correctamente ¿Desea cargar otra?"
+            end
+            deactivate GestionPreguntasServiceImpl
+        end
+        deactivate PreguntaRestController
+    end
+end
+
+== Pasos 5 (NO) y 6: Retorno a Gestión de Preguntas ==
+
+Consultor -> PreguntaRestController : elegir "NO" -> volver a /preguntas
+
+@enduml
