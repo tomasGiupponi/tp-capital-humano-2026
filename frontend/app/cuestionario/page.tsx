@@ -165,9 +165,9 @@ function CuestionarioContenido() {
         };
     }, []);
 
-    // Cronómetro en vivo mientras el candidato lee instrucciones o responde el wizard
+    // Cronómetro en vivo únicamente cuando el candidato aceptó las instrucciones y está respondiendo el wizard
     useEffect(() => {
-        if (etapa !== "INSTRUCCIONES" && etapa !== "BLOQUE") {
+        if (etapa !== "BLOQUE") {
             return;
         }
 
@@ -349,7 +349,7 @@ function CuestionarioContenido() {
 
                             <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 shadow-2xs">
                                 <div className="flex items-center justify-between text-xs text-indigo-700">
-                                    <span>Tiempo restante</span>
+                                    <span>Tiempo disponible</span>
                                     <Clock className="h-4 w-4 text-indigo-500" />
                                 </div>
                                 <p className="mt-1.5 font-mono text-base font-bold text-indigo-700">
@@ -357,7 +357,9 @@ function CuestionarioContenido() {
                                     min
                                 </p>
                                 <p className="mt-0.5 text-xs text-slate-500">
-                                    Máximo: {sesion.tiempoMaximoMinutos} minutos
+                                    {bloquesContestados > 0
+                                        ? `Máximo: ${sesion.tiempoMaximoMinutos} minutos`
+                                        : `Máximo: ${sesion.tiempoMaximoMinutos} min · Corre al aceptar`}
                                 </p>
                             </div>
 
