@@ -86,3 +86,19 @@ export function useSesion(): SesionUsuario | null {
         () => null
     );
 }
+
+function suscribirMontaje(): () => void {
+    return () => {};
+}
+
+/**
+ * Indica de forma segura para SSR/hidratación que el componente ya está
+ * ejecutándose en el navegador y puede leer `sessionStorage`.
+ */
+export function useClienteMontado(): boolean {
+    return useSyncExternalStore(
+        suscribirMontaje,
+        () => true,
+        () => false
+    );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,7 +18,8 @@ import {
     Users,
     X,
 } from "lucide-react";
-import { cerrarSesion, useSesion } from "@/lib/sesion";
+import { Spinner } from "@/components/ui/Spinner";
+import { cerrarSesion, useClienteMontado, useSesion } from "@/lib/sesion";
 
 interface NavItem {
     href: string;
@@ -304,20 +305,63 @@ function SidebarContenido({
 function AppShellContenido({ children }: { children: React.ReactNode }) {
     const pathname = usePathname() ?? "/";
     const router = useRouter();
+    const montado = useClienteMontado();
     const sesion = useSesion();
     const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
 
+    const esLogin = pathname.startsWith("/login");
+    const esCuestionario = pathname.startsWith("/cuestionario");
+
+    let rutaRedireccion: string | null = null;
+    if (montado) {
+        if (!sesion) {
+            if (!esLogin) {
+                rutaRedireccion = "/login";
+            }
+        } else if (sesion.tipoAcceso === "CANDIDATO" && !esCuestionario) {
+            rutaRedireccion = sesion.claveCuestionario
+                ? `/cuestionario?clave=${encodeURIComponent(sesion.claveCuestionario)}`
+                : "/cuestionario";
+        }
+    }
+
+    useEffect(() => {
+        if (rutaRedireccion) {
+            router.replace(rutaRedireccion);
+        }
+    }, [rutaRedireccion, router]);
+
+    // Evita mostrar pantallas protegidas antes de verificar la sesión en el navegador
+    if (!montado || rutaRedireccion) {
+        return (
+            <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
+                <Spinner
+                    mensaje={
+                        rutaRedireccion
+                            ? "Redirigiendo al acceso..."
+                            : "Verificando sesión..."
+                    }
+                />
+            </div>
+        );
+    }
+
     // Vista limpia sin sidebar para Login (CU 01) y Portal del Candidato (CU 26)
     if (esRutaEnfocada(pathname)) {
-        const esLogin = pathname.startsWith("/login");
+        const esConsultorLogueado = sesion?.tipoAcceso === "CONSULTOR";
         const esCandidatoLogueado = sesion?.tipoAcceso === "CANDIDATO";
+        const hrefMarca = esConsultorLogueado
+            ? "/"
+            : esCandidatoLogueado
+              ? "/cuestionario"
+              : "/login";
 
         return (
             <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
                 <header className="print:hidden sticky top-0 z-30 h-15 border-b border-slate-200/80 bg-white/95 backdrop-blur">
                     <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
                         <Link
-                            href={esCandidatoLogueado ? "/cuestionario" : "/"}
+                            href={hrefMarca}
                             className="flex items-center gap-2.5 text-slate-900 transition hover:opacity-85"
                         >
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#111629] text-indigo-300">
@@ -334,7 +378,7 @@ function AppShellContenido({ children }: { children: React.ReactNode }) {
                         </Link>
 
                         <div className="flex items-center gap-2.5">
-                            {!esCandidatoLogueado && (
+                            {esConsultorLogueado && (
                                 <Link
                                     href="/"
                                     className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900"
