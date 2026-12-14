@@ -18,6 +18,7 @@ Sistema web para gestionar el proceso de evaluación por competencias de candida
 7. [Pruebas Unitarias y Cobertura JaCoCo](#7-pruebas-unitarias-y-cobertura-jacoco)
 8. [Endpoints de la API por Caso de Uso y Ejemplos](#8-endpoints-de-la-api-por-caso-de-uso-y-ejemplos)
 9. [Rutas del Frontend](#9-rutas-del-frontend)
+10. [Diagramas de Diseño (Clases y Secuencia)](#10-diagramas-de-diseño-clases-y-secuencia)
 
 ---
 
@@ -47,7 +48,7 @@ El backend sigue una **Arquitectura Hexagonal Pragmática (Puertos y Adaptadores
 * **Backend (`/api`):** Java 25, Spring Boot 4.1.2, Spring MVC, Spring Data JPA (Hibernate 7), Bean Validation, PostgreSQL Driver, Apache POI 5.4.0 (`.xls`), Springdoc OpenAPI 2.8.5 (Swagger UI), Lombok.
 * **Testing y Calidad:** JUnit 5, Mockito, AssertJ, JaCoCo `0.8.14`.
 * **Base de Datos:** PostgreSQL 16+ (probado en PostgreSQL 18).
-* **Frontend (`/frontend`):** Next.js 16.4.3 (App Router + Turbopack), React 19, TypeScript 5, Tailwind CSS v4, Lucide Icons, `pnpm`.
+* **Frontend (`/frontend`):** Next.js 16.5.1 (App Router + Turbopack), React 19, TypeScript 5, Tailwind CSS v4, Lucide Icons, `pnpm`.
 
 ---
 
@@ -69,6 +70,7 @@ tp-capital-humano-2026/
 │   ├── features/                 # Módulos por dominio (servicios, tipos, componentes)
 │   └── lib/                      # Cliente HTTP (api.ts) y manejo de sesión
 ├── docs/                         # Enunciado y diagramas de entrega
+│   └── diagramas/                # Diagrama de clases y 5 diagramas de secuencia (.svg + .puml)
 └── README.md
 ```
 
@@ -316,3 +318,18 @@ Todos los endpoints están también documentados e interactivos en **`http://loc
 | `/evaluaciones/nueva` | CU 25 — Evaluar candidatos y descargar claves Excel `.xls` | Consultor |
 | `/orden-merito` | CU 28 — Emitir Orden de Mérito e imprimir reporte | Consultor |
 | `/cuestionario` | CU 26 — Portal del candidato (instrucciones y wizard) | Candidato |
+
+---
+
+## 10. Diagramas de Diseño (Clases y Secuencia)
+
+Los diagramas actualizados y alineados a la implementación final del sistema se encuentran en [`docs/diagramas/`](docs/diagramas/) en formato **`.svg` vectorial** (permite hacer zoom sin pérdida de calidad directamente en GitHub o abriéndolo en una pestaña nueva) junto con sus archivos fuente **`.puml`** (PlantUML):
+
+| Diagrama | Alcance | Vista Vectorial (Zoom) | Fuente PlantUML |
+| :--- | :--- | :---: | :---: |
+| **Diagrama de Clases** | Modelo de dominio, patrones GoF, DAOs, servicios SRP y capa REST | [Ver `.svg`](docs/diagramas/diagrama-clases.svg) | [Ver `.puml`](docs/diagramas/diagrama-clases.puml) |
+| **Secuencia — CU 020 / CU 023** | Gestionar Preguntas (búsqueda paginada) y Baja Lógica Auditada (Observer) | [Ver `.svg`](docs/diagramas/secuencia-cu020-gestionar-preguntas.svg) | [Ver `.puml`](docs/diagramas/secuencia-cu020-gestionar-preguntas.puml) |
+| **Secuencia — CU 021** | Dar de Alta Pregunta (validación suma de ponderaciones = 10) | [Ver `.svg`](docs/diagramas/secuencia-cu021-alta-pregunta.svg) | [Ver `.puml`](docs/diagramas/secuencia-cu021-alta-pregunta.puml) |
+| **Secuencia — CU 025** | Evaluar Candidatos (Prototype + Factory + Builder) y Exportación Excel `.xls` | [Ver `.svg`](docs/diagramas/secuencia-cu025-evaluar-candidatos.svg) | [Ver `.puml`](docs/diagramas/secuencia-cu025-evaluar-candidatos.puml) |
+| **Secuencia — CU 026** | Completar Cuestionario (Patrón State, wizard sin retroceso y cálculo de puntajes) | [Ver `.svg`](docs/diagramas/secuencia-cu026-completar-cuestionario.svg) | [Ver `.puml`](docs/diagramas/secuencia-cu026-completar-cuestionario.puml) |
+| **Secuencia — CU 028** | Emitir Orden de Mérito (clasificación en 3 bloques e impresión) | [Ver `.svg`](docs/diagramas/secuencia-cu028-orden-merito.svg) | [Ver `.puml`](docs/diagramas/secuencia-cu028-orden-merito.puml) |

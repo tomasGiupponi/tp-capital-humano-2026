@@ -1,0 +1,263 @@
+@startuml
+skinparam style strictuml
+title CU026 - Completar Cuestionario (Patrón State, Wizard sin Retroceso y Cálculo de Puntajes)
+
+' =========================================================
+' ESTILOS VISUALES Y ESPACIADO
+' =========================================================
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam participantPadding 18
+skinparam boxPadding 10
+skinparam sequenceMessageDistance 26
+skinparam responseMessageBelowArrow true
+
+skinparam sequenceArrowColor #334155
+skinparam sequenceArrowThickness 1.2
+skinparam sequenceLifeLineBorderColor #2563EB
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+
+skinparam sequenceGroupBorderColor #64748B
+skinparam sequenceGroupBorderThickness 1.2
+skinparam sequenceGroupBackgroundColor #F8FAFC
+skinparam sequenceGroupHeaderFontStyle bold
+skinparam sequenceGroupHeaderFontSize 11
+
+skinparam noteBackgroundColor #FEF9C3
+skinparam noteBorderColor #CA8A04
+skinparam noteFontColor #713F12
+skinparam noteFontSize 11
+
+skinparam sequenceDividerBackgroundColor #F1F5F9
+skinparam sequenceDividerBorderColor #94A3B8
+skinparam sequenceDividerFontStyle bold
+skinparam sequenceDividerFontSize 11
+
+skinparam actor {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+skinparam boundary {
+    BackgroundColor #DBEAFE
+    BorderColor #2563EB
+    FontColor #1E3A8A
+}
+skinparam control {
+    BackgroundColor #FEF3C7
+    BorderColor #D97706
+    FontColor #78350F
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+    FontColor #064E3B
+}
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+    FontColor #0F172A
+}
+skinparam participant {
+    BackgroundColor #F3E8FF
+    BorderColor #7E22CE
+    FontColor #4C1D95
+}
+
+autonumber "<b>00.</b> "
+
+' =========================================================
+' PARTICIPANTES POR CAPA
+' =========================================================
+box "Actor" #F8FAFC
+    actor Candidato
+end box
+
+box "Capa Web REST (Boundary)" #EFF6FF
+    boundary CuestionarioWizardRestController
+    boundary GlobalExceptionHandler
+end box
+
+box "Capa de Servicio" #FFFBEB
+    control GestionCuestionariosServiceImpl
+end box
+
+box "Capa de Dominio (Patrón State y Cálculo)" #FAFAFA
+    entity Cuestionario
+    entity "estado : EstadoCuestionario" as Estado
+    entity BloqueCuestionario
+    entity PreguntaSeleccionada
+    entity Factor
+    entity Pregunta
+    entity ResultadoCompetencia
+    entity ResultadoFactor
+end box
+
+box "Capa de Persistencia (DAO)" #F0FDF4
+    database EvaluacionDAO
+    database ConfiguracionDAO
+end box
+
+' =========================================================
+' FLUJO DE SECUENCIA
+' =========================================================
+
+== Pasos 1 a 4: Ingreso por Clave, Patrón State e Instrucciones ==
+
+Candidato -> CuestionarioWizardRestController ++ : POST /api/cuestionarios/iniciar (IniciarCuestionarioRequestDTO)
+note right of CuestionarioWizardRestController : Invocado tras CU001 (login candidato).\nLos bloques y preguntas ya fueron sorteados en CU025
+
+CuestionarioWizardRestController -> GestionCuestionariosServiceImpl ++ : iniciarYObtenerSesion(clave)
+
+GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : obtenerCuestionarioPorClave(clave)
+note right of EvaluacionDAO : @PostLoad ejecuta rehidratarEstado()\nreconstruyendo la instancia concreta de EstadoCuestionario
+EvaluacionDAO --> GestionCuestionariosServiceImpl -- : Optional<Cuestionario>
+
+GestionCuestionariosServiceImpl -> ConfiguracionDAO ++ : obtenerConfiguracionCuestionario()
+ConfiguracionDAO --> GestionCuestionariosServiceImpl -- : Optional<ConfiguracionCuestionario>
+
+GestionCuestionariosServiceImpl -> Cuestionario ++ : setConfiguracion(configuracion)
+deactivate Cuestionario
+
+GestionCuestionariosServiceImpl -> Cuestionario ++ : permitirIngreso()
+Cuestionario -> Estado ++ : permitirIngreso(cuestionario)
+
+alt EstadoActivo — plazo expirado (Flujo 1.B)
+    Estado -> Estado : vencer(cuestionario)
+    Estado -> Cuestionario ++ : cambiarEstado(new EstadoSinContestar())
+    deactivate Cuestionario
+    Estado --> Cuestionario : false
+else EstadoActivo — primer ingreso válido (Pasos 1 y 3)
+    Estado -> Cuestionario ++ : setFechaHoraInicio(ahora)
+    Cuestionario -> Cuestionario : incrementarAcceso()
+    deactivate Cuestionario
+    Estado -> Cuestionario ++ : cambiarEstado(new EstadoEnProceso())
+    deactivate Cuestionario
+    Estado --> Cuestionario : true
+else EstadoEnProceso — accesos >= maximoAccesos o tiempo agotado (Precondición / Flujo 1.A)
+    Estado -> Estado : validarTiempo(cuestionario)
+    Estado -> Cuestionario ++ : cambiarEstado(new EstadoIncompleto())
+    deactivate Cuestionario
+    Estado --> Cuestionario : false
+else EstadoEnProceso — reingreso válido (Flujo 1.C)
+    Estado -> Estado : validarTiempo(cuestionario) -> true
+    Estado -> Cuestionario ++ : incrementarAcceso()
+    deactivate Cuestionario
+    Estado --> Cuestionario : true
+else EstadoCompleto / EstadoIncompleto / EstadoSinContestar
+    Estado --> Cuestionario : false
+end
+deactivate Estado
+Cuestionario --> GestionCuestionariosServiceImpl -- : ingresoPermitido
+
+alt !ingresoPermitido (Bloqueado)
+    opt El estado cambió (p. ej. -> SIN_CONTESTAR o -> INCOMPLETO)
+        GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : actualizarEstado(cuestionario)
+        note right of EvaluacionDAO : @Transactional(noRollbackFor = CuestionarioBloqueadoException)\npersiste la transición de bloqueo
+        EvaluacionDAO --> GestionCuestionariosServiceImpl -- : ok
+    end
+    GestionCuestionariosServiceImpl --> GlobalExceptionHandler ++ : CuestionarioBloqueadoException
+    deactivate GestionCuestionariosServiceImpl
+    deactivate CuestionarioWizardRestController
+    GlobalExceptionHandler --> Candidato -- : 409 Conflict (motivo de bloqueo)
+else ingresoPermitido == true
+    GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : actualizarEstado(cuestionario)
+    EvaluacionDAO --> GestionCuestionariosServiceImpl -- : ok
+
+    loop por cada bloque en orden ascendente hasta hallar el primer bloque pendiente
+        GestionCuestionariosServiceImpl -> BloqueCuestionario ++ : estaContestado()
+        BloqueCuestionario --> GestionCuestionariosServiceImpl -- : contestado
+    end
+
+    GestionCuestionariosServiceImpl --> CuestionarioWizardRestController -- : InicioCuestionarioResponseDTO\n(instrucciones, tiempoRestante, primer bloquePendiente sin ponderaciones)
+    CuestionarioWizardRestController --> Candidato -- : 200 OK (muestra instrucciones / retoma bloque pendiente)
+
+    == Pasos 5 a 8: Wizard por Bloques sin Retroceso y Cálculo de Puntajes ==
+
+    loop mientras existan bloques pendientes (Flujo 8.A)
+        Candidato -> CuestionarioWizardRestController ++ : POST /api/cuestionarios/bloques/responder (RespuestasBloqueDTO)
+        CuestionarioWizardRestController -> GestionCuestionariosServiceImpl ++ : responderBloque(dto)
+
+        GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : obtenerCuestionarioPorId(cuestionarioId)
+        EvaluacionDAO --> GestionCuestionariosServiceImpl -- : Optional<Cuestionario>
+
+        GestionCuestionariosServiceImpl -> ConfiguracionDAO ++ : obtenerConfiguracionCuestionario()
+        ConfiguracionDAO --> GestionCuestionariosServiceImpl -- : Optional<ConfiguracionCuestionario>
+
+        GestionCuestionariosServiceImpl -> Estado ++ : validarTiempo(cuestionario)
+        note right of Estado : Ejecutado sobre instancia EstadoEnProceso
+        Estado --> GestionCuestionariosServiceImpl -- : enTiempo
+
+        alt Tiempo agotado durante el llenado (Flujo 1.A)
+            GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : actualizarEstado(cuestionario)
+            EvaluacionDAO --> GestionCuestionariosServiceImpl -- : ok
+            GestionCuestionariosServiceImpl --> GlobalExceptionHandler ++ : CuestionarioBloqueadoException
+            GlobalExceptionHandler --> Candidato -- : 409 Conflict (estado INCOMPLETO)
+        else Bloque ya contestado o intento de salto de bloque (Sin retroceso)
+            GestionCuestionariosServiceImpl --> GlobalExceptionHandler ++ : CuestionarioBloqueadoException
+            GlobalExceptionHandler --> Candidato -- : 409 Conflict (prohibido retroceder o saltar)
+        else Faltan respuestas obligatorias u opción inválida (Flujo 6.A)
+            GestionCuestionariosServiceImpl --> GlobalExceptionHandler ++ : IllegalArgumentException
+            GlobalExceptionHandler --> Candidato -- : 400 Bad Request (mantiene el bloque actual)
+        else Bloque actual válido y completo (Paso 7)
+            loop por cada PreguntaSeleccionada del bloque
+                GestionCuestionariosServiceImpl -> PreguntaSeleccionada ++ : setValorElegido(valorElegido)\nsetFechaHora(ahora)
+                deactivate PreguntaSeleccionada
+            end
+
+            GestionCuestionariosServiceImpl -> BloqueCuestionario ++ : marcarContestado()
+            deactivate BloqueCuestionario
+
+            GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : guardarBloque(cuestionario, bloqueSolicitado)
+            EvaluacionDAO --> GestionCuestionariosServiceImpl -- : ok
+
+            alt Existen más bloques sin contestar (Flujo 8.A)
+                GestionCuestionariosServiceImpl --> CuestionarioWizardRestController : RespuestaBloqueResponseDTO\n(finalizado = false, siguienteBloque)
+                CuestionarioWizardRestController --> Candidato : 200 OK (presenta siguiente bloque)
+            else Último bloque completado (Paso 8 — Cálculo y Cierre)
+                note right of GestionCuestionariosServiceImpl : Agrupa todas las PreguntaSeleccionada\npor Competencia y por Factor (Collectors.groupingBy)
+
+                loop por cada Competencia evaluada
+                    GestionCuestionariosServiceImpl -> ResultadoCompetencia ** : new ResultadoCompetencia(cuestionario, competencia)
+
+                    loop por cada Factor evaluado de la competencia
+                        GestionCuestionariosServiceImpl -> Factor ++ : calcularPuntaje(preguntasDelFactor)
+                        loop por cada PreguntaSeleccionada del factor
+                            Factor -> Pregunta ++ : obtenerPonderacionParaValor(valorElegido)
+                            Pregunta --> Factor -- : ponderacion
+                        end
+                        note right of Factor : Observación (3):\npuntajeFactor = (Σ ponderaciones) / 2
+                        Factor --> GestionCuestionariosServiceImpl -- : puntajeFactor
+
+                        GestionCuestionariosServiceImpl -> ResultadoFactor ** : new ResultadoFactor(resultadoCompetencia, factor, puntajeFactor)
+                    end
+
+                    GestionCuestionariosServiceImpl -> ResultadoCompetencia ++ : setPuntajeObtenido(promedioFactores)
+                    note right of ResultadoCompetencia : puntajeCompetencia =\n(Σ puntajeFactor) / cantidadFactoresEvaluados
+                    deactivate ResultadoCompetencia
+                end
+
+                GestionCuestionariosServiceImpl -> Cuestionario ++ : finalizar()
+                Cuestionario -> Estado ++ : finalizar(cuestionario)
+                Estado -> Cuestionario ++ : setFechaFin(ahora)\ncambiarEstado(new EstadoCompleto())
+                deactivate Cuestionario
+                deactivate Estado
+                deactivate Cuestionario
+
+                GestionCuestionariosServiceImpl -> EvaluacionDAO ++ : guardarResultados(cuestionario, resultadosCompetencia)
+                note right of EvaluacionDAO : Persiste ResultadoCompetencia, ResultadoFactor\ny estado COMPLETO en la misma transacción
+                EvaluacionDAO --> GestionCuestionariosServiceImpl -- : ok
+
+                GestionCuestionariosServiceImpl --> CuestionarioWizardRestController : RespuestaBloqueResponseDTO\n(finalizado = true, estado = COMPLETO)
+                CuestionarioWizardRestController --> Candidato : 200 OK ("Cuestionario enviado exitosamente.")
+            end
+        end
+        deactivate GestionCuestionariosServiceImpl
+        deactivate CuestionarioWizardRestController
+    end
+end
+
+@enduml

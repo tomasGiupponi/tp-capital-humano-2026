@@ -1,0 +1,316 @@
+@startuml
+skinparam style strictuml
+title CU025 - Evaluar a Candidatos (Prototype + Factory Method + Builder + Exportación Excel .xls)
+
+' =========================================================
+' ESTILOS VISUALES Y ESPACIADO
+' =========================================================
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam participantPadding 22
+skinparam boxPadding 12
+skinparam sequenceMessageDistance 28
+skinparam responseMessageBelowArrow true
+
+skinparam sequenceArrowColor #334155
+skinparam sequenceArrowThickness 1.2
+skinparam sequenceLifeLineBorderColor #2563EB
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+
+skinparam sequenceGroupBorderColor #64748B
+skinparam sequenceGroupBorderThickness 1.2
+skinparam sequenceGroupBackgroundColor #F8FAFC
+skinparam sequenceGroupHeaderFontStyle bold
+skinparam sequenceGroupHeaderFontSize 11
+
+skinparam noteBackgroundColor #FEF9C3
+skinparam noteBorderColor #CA8A04
+skinparam noteFontColor #713F12
+skinparam noteFontSize 11
+
+skinparam sequenceDividerBackgroundColor #F1F5F9
+skinparam sequenceDividerBorderColor #94A3B8
+skinparam sequenceDividerFontStyle bold
+skinparam sequenceDividerFontSize 11
+
+skinparam actor {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+skinparam boundary {
+    BackgroundColor #DBEAFE
+    BorderColor #2563EB
+    FontColor #1E3A8A
+}
+skinparam control {
+    BackgroundColor #FEF3C7
+    BorderColor #D97706
+    FontColor #78350F
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+    FontColor #064E3B
+}
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+    FontColor #0F172A
+}
+skinparam participant {
+    BackgroundColor #E0F2FE
+    BorderColor #0284C7
+    FontColor #075985
+}
+
+autonumber "<b>00.</b> "
+
+' =========================================================
+' PARTICIPANTES POR CAPA
+' =========================================================
+box "Actor" #F8FAFC
+    actor Consultor
+end box
+
+box "Capa Web REST (Boundary)" #EFF6FF
+    boundary EvaluacionRestController
+    boundary GlobalExceptionHandler
+end box
+
+box "Capa de Servicio" #FFFBEB
+    control EvaluacionCandidatosServiceImpl
+end box
+
+box "Patrones Creacionales" #ECFEFF
+    participant PlantillaCuestionario <<prototype>>
+    participant FabricaCuestionarios <<factory>>
+    participant ConstructorCuestionario <<builder>>
+end box
+
+box "Capa de Dominio" #FAFAFA
+    entity Puesto
+    entity Evaluacion
+    entity Cuestionario
+    entity EstadoActivo
+end box
+
+box "Capa de Persistencia (DAO)" #F0FDF4
+    database CandidatoDAO
+    database PuestoDAO
+    database CompetenciaDAO
+    database PreguntaDAO
+    database EvaluacionDAO
+    database ConfiguracionDAO
+end box
+
+box "Integración Externa" #F0F9FF
+    participant AdaptadorExportacionClavesExcel <<adapter>>
+end box
+
+' =========================================================
+' FLUJO DE SECUENCIA
+' =========================================================
+
+== Pasos 1 a 3: Búsqueda y Filtrado de Candidatos ==
+
+Consultor -> EvaluacionRestController : GET /api/evaluaciones/candidatos?apellido&nombre&nroCandidato
+activate EvaluacionRestController
+EvaluacionRestController -> EvaluacionCandidatosServiceImpl : buscarCandidatos(apellido, nombre, nroCandidato)
+activate EvaluacionCandidatosServiceImpl
+EvaluacionCandidatosServiceImpl -> CandidatoDAO : buscarPorFiltros(apellido, nombre, nroCandidato)
+activate CandidatoDAO
+CandidatoDAO --> EvaluacionCandidatosServiceImpl : List<Candidato>
+deactivate CandidatoDAO
+EvaluacionCandidatosServiceImpl --> EvaluacionRestController : List<CandidatoResumenDTO>
+deactivate EvaluacionCandidatosServiceImpl
+EvaluacionRestController --> Consultor : 200 OK (grilla de candidatos activos)
+deactivate EvaluacionRestController
+
+== Pasos 4 a 6: Selección y Validación de Candidatos sin Cuestionarios Activos ==
+
+loop hasta que todos los candidatos seleccionados estén habilitados (Flujo 6.A vuelve al paso 4)
+    Consultor -> EvaluacionRestController : POST /api/evaluaciones/validar-candidatos (ValidarCandidatosRequestDTO)
+    activate EvaluacionRestController
+    EvaluacionRestController -> EvaluacionCandidatosServiceImpl : validarCandidatos(nrosCandidatos)
+    activate EvaluacionCandidatosServiceImpl
+
+    loop por cada nroCandidato seleccionado
+        EvaluacionCandidatosServiceImpl -> CandidatoDAO : buscarPorNroCandidato(nro)
+        activate CandidatoDAO
+        CandidatoDAO --> EvaluacionCandidatosServiceImpl : Optional<Candidato>
+        deactivate CandidatoDAO
+        EvaluacionCandidatosServiceImpl -> EvaluacionDAO : obtenerCuestionariosActivosOEnProceso(candidato)
+        activate EvaluacionDAO
+        EvaluacionDAO --> EvaluacionCandidatosServiceImpl : List<Cuestionario>
+        deactivate EvaluacionDAO
+    end
+
+    alt Algún candidato tiene cuestionario ACTIVO o EN_PROCESO (Flujo 6.A)
+        EvaluacionCandidatosServiceImpl --> GlobalExceptionHandler : CandidatoConCuestionarioActivoException
+        activate GlobalExceptionHandler
+        GlobalExceptionHandler --> Consultor : 409 Conflict (lista de candidatos bloqueados)
+        deactivate GlobalExceptionHandler
+    else Todos los candidatos habilitados
+        EvaluacionCandidatosServiceImpl --> EvaluacionRestController : List<CandidatoResumenDTO>
+        EvaluacionRestController --> Consultor : 200 OK (habilitado para elegir puesto)
+    end
+    deactivate EvaluacionCandidatosServiceImpl
+    deactivate EvaluacionRestController
+end
+
+== Pasos 7 a 9: Listado de Puestos y Validación de Competencias Evaluables ==
+
+Consultor -> EvaluacionRestController : GET /api/evaluaciones/puestos
+activate EvaluacionRestController
+EvaluacionRestController -> EvaluacionCandidatosServiceImpl : listarPuestos(codigo, nombre, empresa)
+activate EvaluacionCandidatosServiceImpl
+EvaluacionCandidatosServiceImpl -> PuestoDAO : buscarPorFiltros(codigo, nombre, empresa)
+activate PuestoDAO
+PuestoDAO --> EvaluacionCandidatosServiceImpl : List<Puesto>
+deactivate PuestoDAO
+EvaluacionCandidatosServiceImpl --> EvaluacionRestController : List<PuestoEvaluacionDTO>
+deactivate EvaluacionCandidatosServiceImpl
+EvaluacionRestController --> Consultor : 200 OK (puestos activos)
+deactivate EvaluacionRestController
+
+Consultor -> EvaluacionRestController : GET /api/evaluaciones/puestos/{codigo}/validar
+activate EvaluacionRestController
+EvaluacionRestController -> EvaluacionCandidatosServiceImpl : obtenerYValidarPuesto(codigo)
+activate EvaluacionCandidatosServiceImpl
+
+EvaluacionCandidatosServiceImpl -> PuestoDAO : obtenerConCompetencias(codigo)
+activate PuestoDAO
+PuestoDAO --> EvaluacionCandidatosServiceImpl : Optional<Puesto>
+deactivate PuestoDAO
+
+loop por cada PonderacionPuesto del puesto
+    EvaluacionCandidatosServiceImpl -> CompetenciaDAO : obtenerFactores(competencia)
+    activate CompetenciaDAO
+    CompetenciaDAO --> EvaluacionCandidatosServiceImpl : List<Factor>
+    deactivate CompetenciaDAO
+
+    loop por cada factor activo
+        EvaluacionCandidatosServiceImpl -> PreguntaDAO : obtenerPreguntasActivasPorFactor(factor)
+        activate PreguntaDAO
+        PreguntaDAO --> EvaluacionCandidatosServiceImpl : List<Pregunta>
+        deactivate PreguntaDAO
+    end
+end
+note right of EvaluacionCandidatosServiceImpl : Regla de evaluabilidad:\ncada competencia del puesto debe tener al menos\nun factor activo con >= 2 preguntas activas
+
+alt Alguna competencia no es evaluable (Flujo 9.A)
+    EvaluacionCandidatosServiceImpl --> GlobalExceptionHandler : PreguntasInsuficientesPorFactorException
+    deactivate EvaluacionCandidatosServiceImpl
+    deactivate EvaluacionRestController
+    activate GlobalExceptionHandler
+    GlobalExceptionHandler --> Consultor : 409 Conflict (competencias no evaluables)
+    deactivate GlobalExceptionHandler
+else Todas las competencias son evaluables (Paso 9)
+    EvaluacionCandidatosServiceImpl --> EvaluacionRestController : PuestoEvaluacionDTO (competencias y ponderaciones mínimas)
+    deactivate EvaluacionCandidatosServiceImpl
+    EvaluacionRestController --> Consultor : 200 OK (detalle informativo del puesto)
+    deactivate EvaluacionRestController
+
+    == Pasos 10 a 13: Generación con Prototype + Factory + Builder y Persistencia ==
+
+    Consultor -> EvaluacionRestController : POST /api/evaluaciones (GenerarEvaluacionRequestDTO)
+    activate EvaluacionRestController
+    EvaluacionRestController -> EvaluacionCandidatosServiceImpl : generarYGuardarEvaluacion(request)
+    activate EvaluacionCandidatosServiceImpl
+
+    note right of EvaluacionCandidatosServiceImpl : Revalida candidatos y puesto\ny construye una única PlantillaCuestionario maestra
+
+    EvaluacionCandidatosServiceImpl -> PlantillaCuestionario ** : new PlantillaCuestionario(competencias, factores, preguntas, opciones)
+
+    EvaluacionCandidatosServiceImpl -> ConfiguracionDAO : obtenerConfiguracionCuestionario()
+    activate ConfiguracionDAO
+    ConfiguracionDAO --> EvaluacionCandidatosServiceImpl : Optional<ConfiguracionCuestionario>
+    deactivate ConfiguracionDAO
+
+    EvaluacionCandidatosServiceImpl -> Evaluacion ** : new Evaluacion(puesto, LocalDate.now(), activa=true)
+    EvaluacionCandidatosServiceImpl -> FabricaCuestionarios ** : new FabricaCuestionarios(plantilla)
+
+    loop por cada candidato seleccionado
+        EvaluacionCandidatosServiceImpl -> FabricaCuestionarios : crearCuestionario(candidato, evaluacion, configuracion)
+        activate FabricaCuestionarios
+
+        FabricaCuestionarios -> PlantillaCuestionario : clonar()
+        activate PlantillaCuestionario
+        PlantillaCuestionario --> FabricaCuestionarios : plantillaClonada
+        deactivate PlantillaCuestionario
+
+        FabricaCuestionarios -> ConstructorCuestionario ** : new ConstructorCuestionario()
+        FabricaCuestionarios -> ConstructorCuestionario : conCandidato(candidato)
+        FabricaCuestionarios -> ConstructorCuestionario : conEvaluacion(evaluacion)
+        FabricaCuestionarios -> ConstructorCuestionario : conPlantilla(plantillaClonada)
+        FabricaCuestionarios -> ConstructorCuestionario : conConfiguracion(configuracion)
+        FabricaCuestionarios -> ConstructorCuestionario : construir()
+        activate ConstructorCuestionario
+        note right of ConstructorCuestionario : Sortea aleatoriamente 2 preguntas por factor,\nmezcla preguntas de distintos factores/competencias,\narma BloqueCuestionario según cantidadPreguntasPorBloque
+
+        ConstructorCuestionario -> Cuestionario ** : new Cuestionario(candidato, evaluacion, configuracion)
+        activate Cuestionario
+        Cuestionario -> EstadoActivo ** : new EstadoActivo()
+        Cuestionario -> Cuestionario : generarClave() (8 chars alfanuméricos)
+        deactivate Cuestionario
+
+        ConstructorCuestionario --> FabricaCuestionarios : cuestionario
+        deactivate ConstructorCuestionario
+
+        FabricaCuestionarios --> EvaluacionCandidatosServiceImpl : cuestionario
+        deactivate FabricaCuestionarios
+
+        EvaluacionCandidatosServiceImpl -> EvaluacionDAO : obtenerCuestionarioPorClave(clave)
+        activate EvaluacionDAO
+        EvaluacionDAO --> EvaluacionCandidatosServiceImpl : Optional.empty() (garantiza unicidad)
+        deactivate EvaluacionDAO
+    end
+
+    EvaluacionCandidatosServiceImpl -> EvaluacionDAO : crearEvaluacion(evaluacion, cuestionarios)
+    activate EvaluacionDAO
+    note right of EvaluacionDAO : Persiste atómicamente Evaluacion,\nCuestionarios ACTIVO, Bloques y PreguntasSeleccionadas
+    EvaluacionDAO --> EvaluacionCandidatosServiceImpl : ok
+    deactivate EvaluacionDAO
+
+    EvaluacionCandidatosServiceImpl --> EvaluacionRestController : EvaluacionCreadaResponseDTO (evaluacionId + List<ClaveCandidatoDTO>)
+    deactivate EvaluacionCandidatosServiceImpl
+    EvaluacionRestController --> Consultor : 201 Created (claves generadas por candidato)
+    deactivate EvaluacionRestController
+
+    == Pasos 14 a 18: Exportación Opcional de Claves a Excel (.xls) ==
+
+    opt El consultor elige descargar el archivo Excel de claves
+        Consultor -> EvaluacionRestController : GET /api/evaluaciones/{id}/claves-excel
+        activate EvaluacionRestController
+        EvaluacionRestController -> EvaluacionCandidatosServiceImpl : exportarClavesExcel(id)
+        activate EvaluacionCandidatosServiceImpl
+
+        EvaluacionCandidatosServiceImpl -> EvaluacionDAO : obtenerEvaluacionPorId(id)
+        activate EvaluacionDAO
+        EvaluacionDAO --> EvaluacionCandidatosServiceImpl : Optional<Evaluacion>
+        deactivate EvaluacionDAO
+
+        EvaluacionCandidatosServiceImpl -> EvaluacionDAO : obtenerCuestionariosPorEvaluacion(evaluacion)
+        activate EvaluacionDAO
+        EvaluacionDAO --> EvaluacionCandidatosServiceImpl : List<Cuestionario>
+        deactivate EvaluacionDAO
+
+        EvaluacionCandidatosServiceImpl -> AdaptadorExportacionClavesExcel : exportarClavesCandidatos(cuestionarios, puesto)
+        activate AdaptadorExportacionClavesExcel
+        AdaptadorExportacionClavesExcel -> AdaptadorExportacionClavesExcel : construirNombreArchivo(puesto, ahora)
+        note right of AdaptadorExportacionClavesExcel : Apache POI (HSSFWorkbook .xls):\naaaa-mm-dd-hh-mm-NombreFuncion.xls
+        AdaptadorExportacionClavesExcel --> EvaluacionCandidatosServiceImpl : ArchivoExportadoDTO
+        deactivate AdaptadorExportacionClavesExcel
+
+        EvaluacionCandidatosServiceImpl --> EvaluacionRestController : ArchivoExportadoDTO
+        deactivate EvaluacionCandidatosServiceImpl
+        EvaluacionRestController --> Consultor : 200 OK (application/vnd.ms-excel + Content-Disposition)
+        deactivate EvaluacionRestController
+    end
+end
+
+@enduml

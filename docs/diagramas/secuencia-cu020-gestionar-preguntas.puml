@@ -1,0 +1,230 @@
+@startuml
+skinparam style strictuml
+title CU020 - Gestionar Preguntas (y Baja Lógica Auditada CU023 - Patrón Observer)
+
+' =========================================================
+' ESTILOS VISUALES Y ESPACIADO
+' =========================================================
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam participantPadding 30
+skinparam boxPadding 14
+skinparam sequenceMessageDistance 28
+skinparam responseMessageBelowArrow true
+
+skinparam sequenceArrowColor #334155
+skinparam sequenceArrowThickness 1.2
+skinparam sequenceLifeLineBorderColor #2563EB
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+
+skinparam sequenceGroupBorderColor #64748B
+skinparam sequenceGroupBorderThickness 1.2
+skinparam sequenceGroupBackgroundColor #F8FAFC
+skinparam sequenceGroupHeaderFontStyle bold
+skinparam sequenceGroupHeaderFontSize 11
+
+skinparam noteBackgroundColor #FEF9C3
+skinparam noteBorderColor #CA8A04
+skinparam noteFontColor #713F12
+skinparam noteFontSize 11
+
+skinparam sequenceDividerBackgroundColor #F1F5F9
+skinparam sequenceDividerBorderColor #94A3B8
+skinparam sequenceDividerFontStyle bold
+skinparam sequenceDividerFontSize 11
+
+skinparam actor {
+    BackgroundColor #F8FAFC
+    BorderColor #334155
+    FontColor #0F172A
+}
+skinparam boundary {
+    BackgroundColor #DBEAFE
+    BorderColor #2563EB
+    FontColor #1E3A8A
+}
+skinparam control {
+    BackgroundColor #FEF3C7
+    BorderColor #D97706
+    FontColor #78350F
+}
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+    FontColor #0F172A
+}
+skinparam participant {
+    BackgroundColor #F3E8FF
+    BorderColor #7E22CE
+    FontColor #4C1D95
+}
+skinparam database {
+    BackgroundColor #ECFDF5
+    BorderColor #047857
+    FontColor #064E3B
+}
+
+autonumber "<b>00.</b> "
+
+' =========================================================
+' PARTICIPANTES POR CAPA
+' =========================================================
+box "Actor" #F8FAFC
+    actor Consultor
+end box
+
+box "Capa Web REST (Boundary)" #EFF6FF
+    boundary CompetenciaFactorRestController
+    boundary PreguntaRestController
+end box
+
+box "Capa de Servicio (SRP)" #FFFBEB
+    control GestionEstructuraServiceImpl
+    control GestionPreguntasServiceImpl
+    participant RegistradorAuditoria <<observer>>
+end box
+
+box "Capa de Dominio" #FAFAFA
+    entity Pregunta
+    entity RegistroAuditoria
+end box
+
+box "Capa de Persistencia (DAO)" #F0FDF4
+    database CompetenciaDAO
+    database PreguntaDAO
+    database AuditoriaDAO
+end box
+
+' =========================================================
+' FLUJO DE SECUENCIA
+' =========================================================
+
+== Pasos 1 y 2: Apertura de /preguntas y Carga de Filtros en Cascada ==
+
+Consultor -> CompetenciaFactorRestController : GET /api/competencias
+activate CompetenciaFactorRestController
+CompetenciaFactorRestController -> GestionEstructuraServiceImpl : listarCompetencias(null)
+activate GestionEstructuraServiceImpl
+GestionEstructuraServiceImpl -> CompetenciaDAO : buscarPorNombre(null)
+activate CompetenciaDAO
+CompetenciaDAO --> GestionEstructuraServiceImpl : List<Competencia>
+deactivate CompetenciaDAO
+GestionEstructuraServiceImpl --> CompetenciaFactorRestController : List<CompetenciaDTO>
+deactivate GestionEstructuraServiceImpl
+CompetenciaFactorRestController --> Consultor : 200 OK (competencias activas)
+deactivate CompetenciaFactorRestController
+
+opt El actor selecciona una Competencia en el combo
+    Consultor -> CompetenciaFactorRestController : GET /api/competencias/{codigo}/factores
+    activate CompetenciaFactorRestController
+    CompetenciaFactorRestController -> GestionEstructuraServiceImpl : listarFactoresPorCompetencia(codigo)
+    activate GestionEstructuraServiceImpl
+    GestionEstructuraServiceImpl -> CompetenciaDAO : buscarPorNombre(null)
+    activate CompetenciaDAO
+    CompetenciaDAO --> GestionEstructuraServiceImpl : List<Competencia>
+    deactivate CompetenciaDAO
+    GestionEstructuraServiceImpl -> CompetenciaDAO : obtenerFactores(competencia)
+    activate CompetenciaDAO
+    CompetenciaDAO --> GestionEstructuraServiceImpl : List<Factor>
+    deactivate CompetenciaDAO
+    GestionEstructuraServiceImpl --> CompetenciaFactorRestController : List<FactorDTO>
+    deactivate GestionEstructuraServiceImpl
+    CompetenciaFactorRestController --> Consultor : 200 OK (factores activos ordenados)
+    deactivate CompetenciaFactorRestController
+end
+
+== Pasos 3, 4 y 5: Búsqueda Paginada y Acciones sobre Preguntas ==
+
+loop hasta que el actor presione Salir
+    alt Presiona Nuevo sin haber buscado (Flujo 3.A)
+        Consultor -> PreguntaRestController : navegar a /preguntas/nueva
+        ref over Consultor, PreguntaRestController, GestionPreguntasServiceImpl, PreguntaDAO : CU021 - Dar de alta pregunta
+
+    else Ingresa criterios y presiona Buscar (Paso 3)
+        Consultor -> PreguntaRestController : GET /api/preguntas?codigoCompetencia&codigoFactor&nombre&page&size
+        activate PreguntaRestController
+        PreguntaRestController -> GestionPreguntasServiceImpl : buscarPreguntas(codigoCompetencia, codigoFactor, nombre, page, size)
+        activate GestionPreguntasServiceImpl
+
+        opt Se filtró por codigoCompetencia o codigoFactor
+            GestionPreguntasServiceImpl -> CompetenciaDAO : buscarPorNombre("")
+            activate CompetenciaDAO
+            CompetenciaDAO --> GestionPreguntasServiceImpl : List<Competencia>
+            deactivate CompetenciaDAO
+            opt Se filtró por codigoFactor
+                GestionPreguntasServiceImpl -> CompetenciaDAO : obtenerFactores(competencia)
+                activate CompetenciaDAO
+                CompetenciaDAO --> GestionPreguntasServiceImpl : List<Factor>
+                deactivate CompetenciaDAO
+            end
+        end
+
+        GestionPreguntasServiceImpl -> PreguntaDAO : buscar(competencia, factor, filtroNombre)
+        activate PreguntaDAO
+        note right of PreguntaDAO : Criterio "contiene" sobre nombre.\nSolo preguntas activas (activa = true)
+        PreguntaDAO --> GestionPreguntasServiceImpl : List<Pregunta>
+        deactivate PreguntaDAO
+
+        GestionPreguntasServiceImpl -> GestionPreguntasServiceImpl : mapear a PreguntaResumenDTO\ny aplicar PaginaDTO.paginar(...)
+        GestionPreguntasServiceImpl --> PreguntaRestController : PaginaDTO<PreguntaResumenDTO>
+        deactivate GestionPreguntasServiceImpl
+
+        PreguntaRestController --> Consultor : 200 OK (grilla paginada)
+        deactivate PreguntaRestController
+
+        opt El actor interactúa sobre la grilla (Paso 5)
+            alt Presiona Modificar (Flujo 5.A - CU022)
+                Consultor -> PreguntaRestController : GET /api/preguntas/{id} y PUT /api/preguntas/{id}
+                ref over Consultor, PreguntaRestController, GestionPreguntasServiceImpl, PreguntaDAO : CU022 - Modificar Pregunta (regla suma = 10)
+
+            else Presiona Eliminar y confirma (Flujo 5.B - CU023 con Patrón Observer)
+                Consultor -> PreguntaRestController : DELETE /api/preguntas/{id}?usuario=admin
+                activate PreguntaRestController
+                PreguntaRestController -> GestionPreguntasServiceImpl : darDeBajaPregunta(id, usuario)
+                activate GestionPreguntasServiceImpl
+
+                GestionPreguntasServiceImpl -> PreguntaDAO : buscar(null, null, "")
+                activate PreguntaDAO
+                PreguntaDAO --> GestionPreguntasServiceImpl : List<Pregunta> (ubica activa por id)
+                deactivate PreguntaDAO
+
+                GestionPreguntasServiceImpl -> Pregunta : registrarObservador(registradorAuditoria)
+                activate Pregunta
+                GestionPreguntasServiceImpl -> Pregunta : darDeBaja(usuario)
+                Pregunta -> Pregunta : activa = false
+                Pregunta -> Pregunta : construirRegistro(usuario, "BAJA_LOGICA")
+                Pregunta -> RegistroAuditoria ** : new RegistroAuditoria(usuario, ahora, "BAJA_LOGICA", "PREGUNTA", id)
+                note right of Pregunta : Template Method:\nobtenerNombreEntidad() -> "PREGUNTA"\nobtenerIdEntidad() -> id.toString()
+                Pregunta -> RegistradorAuditoria : actualizar(registro)
+                activate RegistradorAuditoria
+                RegistradorAuditoria -> AuditoriaDAO : registrar(registro)
+                activate AuditoriaDAO
+                AuditoriaDAO --> RegistradorAuditoria : ok
+                deactivate AuditoriaDAO
+                RegistradorAuditoria --> Pregunta : ok
+                deactivate RegistradorAuditoria
+                Pregunta --> GestionPreguntasServiceImpl : ok
+                deactivate Pregunta
+
+                GestionPreguntasServiceImpl -> PreguntaDAO : guardar(pregunta)
+                activate PreguntaDAO
+                PreguntaDAO --> GestionPreguntasServiceImpl : ok
+                deactivate PreguntaDAO
+
+                GestionPreguntasServiceImpl --> PreguntaRestController : BajaPreguntaResponseDTO
+                deactivate GestionPreguntasServiceImpl
+                PreguntaRestController --> Consultor : 200 OK ("Los datos de la pregunta han sido eliminados")
+                deactivate PreguntaRestController
+
+            else Presiona Nuevo luego de buscar
+                Consultor -> PreguntaRestController : navegar a /preguntas/nueva
+                ref over Consultor, PreguntaRestController, GestionPreguntasServiceImpl, PreguntaDAO : CU021 - Dar de alta pregunta
+            end
+        end
+    end
+end
+
+@enduml
