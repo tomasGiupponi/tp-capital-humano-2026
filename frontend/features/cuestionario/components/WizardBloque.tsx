@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, ArrowRight, CheckCircle2, Clock } from "lucide-react";
+import {
+    AlertCircle,
+    AlertTriangle,
+    ArrowRight,
+    CheckCircle2,
+    Clock,
+} from "lucide-react";
 import type { BloqueCuestionario } from "../types/cuestionario";
 
 interface WizardBloqueProps {
@@ -42,6 +48,7 @@ export function WizardBloque({
     const [errorObligatoriedad, setErrorObligatoriedad] = useState<
         string | null
     >(null);
+    const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
 
     // Porcentaje para la barra de avance del wizard
     const porcentajeProgreso =
@@ -73,10 +80,10 @@ export function WizardBloque({
         setErrorObligatoriedad(null);
     };
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        // Chequeamos que todas las preguntas del bloque tengan respuesta antes de enviar
+        // Chequeamos que todas las preguntas del bloque tengan respuesta antes de pedir confirmación
         const nuevasFaltantes: Record<string, boolean> = {};
         for (const pregunta of bloque.preguntas) {
             if (!selecciones[pregunta.preguntaSeleccionadaId]) {
@@ -94,6 +101,11 @@ export function WizardBloque({
 
         setFaltantes({});
         setErrorObligatoriedad(null);
+        setConfirmacionAbierta(true);
+    };
+
+    const handleConfirmarEnvio = async () => {
+        setConfirmacionAbierta(false);
         await onEnviarBloque(selecciones);
     };
 
@@ -275,6 +287,78 @@ export function WizardBloque({
                     </button>
                 </div>
             </form>
+
+            {/* Modal de confirmación antes de avanzar de bloque o finalizar (sin retroceso) */}
+            {confirmacionAbierta && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="titulo-confirmacion-bloque"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
+                >
+                    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+                        <div className="flex items-start gap-3.5">
+                            <span
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${
+                                    bloque.ultimoBloque
+                                        ? "bg-indigo-50 text-indigo-600 ring-indigo-200/70"
+                                        : "bg-amber-50 text-amber-600 ring-amber-200/70"
+                                }`}
+                            >
+                                {bloque.ultimoBloque ? (
+                                    <CheckCircle2 className="h-5 w-5" />
+                                ) : (
+                                    <AlertTriangle className="h-5 w-5" />
+                                )}
+                            </span>
+                            <div>
+                                <h3
+                                    id="titulo-confirmacion-bloque"
+                                    className="text-base font-bold text-slate-900"
+                                >
+                                    {bloque.ultimoBloque
+                                        ? "¿Estás seguro de finalizar el cuestionario?"
+                                        : "¿Seguro que querés avanzar al siguiente bloque?"}
+                                </h3>
+                                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                                    {bloque.ultimoBloque
+                                        ? `Al confirmar, se enviará el Bloque ${bloque.nroBloque} de ${bloque.totalBloques} y tu evaluación quedará finalizada de forma definitiva. No podrás volver atrás ni modificar tus respuestas.`
+                                        : `Una vez confirmadas las respuestas del Bloque ${bloque.nroBloque} de ${bloque.totalBloques}, quedarán guardadas y no podrás volver atrás para modificarlas.`}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+                            <button
+                                type="button"
+                                disabled={enviando}
+                                onClick={() => setConfirmacionAbierta(false)}
+                                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60"
+                            >
+                                Revisar respuestas
+                            </button>
+                            <button
+                                type="button"
+                                disabled={enviando}
+                                onClick={() => void handleConfirmarEnvio()}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:opacity-60"
+                            >
+                                {bloque.ultimoBloque ? (
+                                    <>
+                                        <CheckCircle2 className="h-4 w-4" />
+                                        <span>Sí, finalizar cuestionario</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span>Sí, confirmar y avanzar</span>
+                                        <ArrowRight className="h-4 w-4" />
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }
