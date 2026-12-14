@@ -220,6 +220,24 @@ export default function AltaPuestoPage() {
         setPuestoCreado(null);
     };
 
+    // Next.js 16 Cache Components conserva estado al navegar (<Activity>):
+    // limpiamos el formulario y el aviso de confirmación al salir de la pantalla.
+    useEffect(() => {
+        return () => {
+            setCodigo("");
+            setNombre("");
+            setEmpresa("");
+            setDescripcion("");
+            setFilas([]);
+            setCompetenciaSeleccionada("");
+            setPonderacionInput("5");
+            setErrorSelector(null);
+            setErroresFormulario([]);
+            setErrorBackend(null);
+            setPuestoCreado(null);
+        };
+    }, []);
+
     const manejarSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setErroresFormulario([]);
@@ -313,7 +331,10 @@ export default function AltaPuestoPage() {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => router.push("/")}
+                                onClick={() => {
+                                    limpiarFormulario();
+                                    router.push("/");
+                                }}
                                 className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2 text-sm font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
                             >
                                 NO
@@ -649,7 +670,10 @@ export default function AltaPuestoPage() {
                         <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
                             <button
                                 type="button"
-                                onClick={() => router.push("/")}
+                                onClick={() => {
+                                    limpiarFormulario();
+                                    router.push("/");
+                                }}
                                 disabled={guardando}
                                 className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
                             >

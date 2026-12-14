@@ -118,6 +118,31 @@ export default function ImportarCandidatosPage() {
         };
     }, []);
 
+    const limpiarEstadoImportacion = useCallback(() => {
+        setArchivo(null);
+        setResultado(null);
+        setErrorImportacion(null);
+        setProgreso(0);
+        if (inputArchivoRef.current) {
+            inputArchivoRef.current.value = "";
+        }
+    }, []);
+
+    // Next.js 16 Cache Components conserva estado en memoria al navegar (<Activity>):
+    // limpiamos el resumen y archivo seleccionado al salir de la pantalla.
+    useEffect(() => {
+        const inputEl = inputArchivoRef.current;
+        return () => {
+            setArchivo(null);
+            setResultado(null);
+            setErrorImportacion(null);
+            setProgreso(0);
+            if (inputEl) {
+                inputEl.value = "";
+            }
+        };
+    }, []);
+
     const seleccionarArchivo = (file: File | null) => {
         setErrorImportacion(null);
         setResultado(null);
@@ -360,7 +385,10 @@ export default function ImportarCandidatosPage() {
                 <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
                     <button
                         type="button"
-                        onClick={() => router.push("/")}
+                        onClick={() => {
+                            limpiarEstadoImportacion();
+                            router.push("/");
+                        }}
                         disabled={importando}
                         className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
                     >
@@ -427,7 +455,10 @@ export default function ImportarCandidatosPage() {
                         <div className="flex justify-end">
                             <button
                                 type="button"
-                                onClick={() => router.push("/")}
+                                onClick={() => {
+                                    limpiarEstadoImportacion();
+                                    router.push("/");
+                                }}
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                             >
                                 <CheckCircle2 className="h-4 w-4" />
