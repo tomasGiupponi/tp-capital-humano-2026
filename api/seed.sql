@@ -210,7 +210,7 @@ INSERT INTO cuestionario (id, id_evaluacion, nro_candidato, clave, estado, fecha
 ('50000000-0000-0000-0000-000000000008', '40000000-0000-0000-0000-000000000002', 1008, 'MAXACC01', 'EN_PROCESO',    NOW() - INTERVAL '1 day',   NOW() - INTERVAL '10 minutes', NOW() + INTERVAL '7 days',                      NOW() - INTERVAL '2 minutes',                       3),
 ('50000000-0000-0000-0000-000000000009', '40000000-0000-0000-0000-000000000002', 1009, 'PROCES01', 'EN_PROCESO',    NOW() - INTERVAL '1 day',   NOW() - INTERVAL '10 minutes', NOW() + INTERVAL '7 days',                      NOW() - INTERVAL '5 minutes',                       1),
 ('50000000-0000-0000-0000-000000000010', '40000000-0000-0000-0000-000000000002', 1010, 'ULTIMO01', 'EN_PROCESO',    NOW() - INTERVAL '1 day',   NOW() - INTERVAL '10 minutes', NOW() + INTERVAL '7 days',                      NOW() - INTERVAL '5 minutes',                       1),
-('50000000-0000-0000-0000-000000000011', '40000000-0000-0000-0000-000000000002', 1011, 'TARDE001', 'EN_PROCESO',    NOW() - INTERVAL '2 days',  NOW() - INTERVAL '2 hours',    NOW() - INTERVAL '1 hour',                      NOW() - INTERVAL '90 minutes',                      1);
+('50000000-0000-0000-0000-000000000011', '40000000-0000-0000-0000-000000000002', 1011, 'TARDE001', 'EN_PROCESO',    NOW() - INTERVAL '2 days',  NOW() - INTERVAL '1 day',      NOW() - INTERVAL '23 hours',                    NOW() - INTERVAL '23 hours 30 minutes',             1);
 
 -- =============================================================================
 -- 8. BLOQUES Y PREGUNTAS SELECCIONADAS PARA CUESTIONARIOS DE PRUEBA (CU 26)

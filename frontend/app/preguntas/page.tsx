@@ -28,6 +28,7 @@ import type {
     PaginaDTO,
     PreguntaResumen,
 } from "@/features/preguntas/types/pregunta";
+import { useSesion } from "@/lib/sesion";
 
 const TAMANIO_PAGINA = 5;
 
@@ -40,6 +41,7 @@ const PAGINA_VACIA: PaginaDTO<PreguntaResumen> = {
 };
 
 export default function PreguntasPage() {
+    const sesion = useSesion();
     const [codigoCompetencia, setCodigoCompetencia] = useState("");
     const [codigoFactor, setCodigoFactor] = useState("");
     const [nombreFiltro, setNombreFiltro] = useState("");
@@ -207,9 +209,10 @@ export default function PreguntasPage() {
         setErrorBaja(null);
 
         try {
+            const usuarioAuditoria = sesion?.nombreUsuario?.trim() || "CONSULTOR";
             const respuesta = await darDeBajaPregunta(
                 preguntaAEliminar.id,
-                "CONSULTOR"
+                usuarioAuditoria
             );
             setPreguntaAEliminar(null);
             setBajaConfirmada(respuesta);
