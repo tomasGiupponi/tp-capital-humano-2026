@@ -13,9 +13,9 @@ public interface PuestoJpaRepository extends JpaRepository<Puesto, String> {
 
     @Query("""
         SELECT p FROM Puesto p
-        WHERE (:codigo IS NULL OR LOWER(p.codigo) LIKE LOWER(CONCAT('%', :codigo, '%')))
-        AND (:nombre IS NULL OR LOWER(p.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')))
-        AND (:empresa IS NULL OR LOWER(p.empresa) LIKE LOWER(CONCAT('%', :empresa, '%')))                        
+        WHERE (CAST(:codigo AS string) IS NULL OR LOWER(p.codigo) LIKE LOWER(CONCAT('%', CAST(:codigo AS string), '%')))
+        AND (CAST(:nombre AS string) IS NULL OR LOWER(p.nombre) LIKE LOWER(CONCAT('%', CAST(:nombre AS string), '%')))
+        AND (CAST(:empresa AS string) IS NULL OR LOWER(p.empresa) LIKE LOWER(CONCAT('%', CAST(:empresa AS string), '%')))                        
         AND p.activo = true
         """)
     List<Puesto> findByFiltros(@Param("codigo") String codigo,

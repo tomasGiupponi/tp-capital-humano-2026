@@ -11,7 +11,7 @@ import com.grupo_3.tp_capital_humano.domain.model.entities.Competencia;
 public interface CompetenciaJpaRepository extends JpaRepository<Competencia, String> {
     @Query("""
             SELECT c FROM Competencia c
-            WHERE (:nombre IS NULL OR LOWER(c.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')))
+            WHERE (CAST(:nombre AS string) IS NULL OR LOWER(c.nombre) LIKE LOWER(CONCAT('%', CAST(:nombre AS string), '%')))
             AND c.activa = true
             """)
     List<Competencia> buscarPorNombre(@Param("nombre") String nombre);
