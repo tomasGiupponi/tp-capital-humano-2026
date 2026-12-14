@@ -279,7 +279,6 @@ export default function AltaPuestoPage() {
             <PageHeader
                 titulo="Dar de Alta Puesto o Función"
                 subtitulo="Definí los datos del puesto y asigná las competencias requeridas con su ponderación mínima (0 a 10)"
-                badge="CU 09"
             />
 
             {errorCarga && (

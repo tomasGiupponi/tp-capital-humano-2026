@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
     title: "Capit@l Humano — Gestión de Evaluaciones de Perfiles",
     description:
-        "Plataforma de evaluación de competencias técnicas y actitudinales — DESO 2026 (Grupo 3).",
+        "Plataforma de evaluación de competencias técnicas y actitudinales de Consultora Capit@l Humano.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -114,6 +114,63 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
      *
      * @throws IllegalArgumentException       si la clave es nula, vacía o de longitud inválida.
      * @throws EntityNotFoundException        si la clave o la configuración global no existen.
+     * @throws CuestionarioBloqueadoException si el cuestionario está vencido, agotó accesos o ya cerró.
+     */
+    @Override
+    @Transactional(noRollbackFor = CuestionarioBloqueadoException.class)
+    public InicioCuestionarioResponseDTO previsualizarCuestionario(String clave) {
+        String claveNormalizada = normalizarYValidarClave(clave);
+
+        Cuestionario cuestionario = evaluacionDAO.obtenerCuestionarioPorClave(claveNormalizada)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "No se encontró ningún cuestionario asociado a la clave '" + claveNormalizada + "'."));
+
+        ConfiguracionCuestionario configuracion = obtenerConfiguracionActiva();
+        cuestionario.setConfiguracion(configuracion);
+
+        NombreEstadoCuestionario estadoPrevio = cuestionario.getNombreEstado();
+        int accesosPrevios = cuestionario.getCantidadAccesos();
+        LocalDateTime ahora = LocalDateTime.now();
+
+        if (estadoPrevio == NombreEstadoCuestionario.ACTIVO) {
+            if (cuestionario.getFechaFin() != null && !ahora.isBefore(cuestionario.getFechaFin())) {
+                cuestionario.vencer();
+                evaluacionDAO.actualizarEstado(cuestionario);
+                throw new CuestionarioBloqueadoException(
+                        construirMensajeBloqueo(estadoPrevio, cuestionario.getNombreEstado(), accesosPrevios, configuracion));
+            }
+            if (accesosPrevios >= configuracion.getMaximoAccesos()) {
+                cuestionario.permitirIngreso();
+                evaluacionDAO.actualizarEstado(cuestionario);
+                throw new CuestionarioBloqueadoException(
+                        construirMensajeBloqueo(estadoPrevio, cuestionario.getNombreEstado(), accesosPrevios, configuracion));
+            }
+        } else if (estadoPrevio == NombreEstadoCuestionario.EN_PROCESO) {
+            if (accesosPrevios >= configuracion.getMaximoAccesos()) {
+                cuestionario.permitirIngreso();
+                evaluacionDAO.actualizarEstado(cuestionario);
+                throw new CuestionarioBloqueadoException(
+                        construirMensajeBloqueo(estadoPrevio, cuestionario.getNombreEstado(), accesosPrevios, configuracion));
+            }
+            if (cuestionario.getEstado() instanceof EstadoEnProceso estadoEnProceso
+                    && !estadoEnProceso.validarTiempo(cuestionario)) {
+                evaluacionDAO.actualizarEstado(cuestionario);
+                throw new CuestionarioBloqueadoException(
+                        construirMensajeBloqueo(estadoPrevio, cuestionario.getNombreEstado(), accesosPrevios, configuracion));
+            }
+        } else {
+            throw new CuestionarioBloqueadoException(
+                    construirMensajeBloqueo(estadoPrevio, estadoPrevio, accesosPrevios, configuracion));
+        }
+
+        return construirInicioResponseDTO(cuestionario, configuracion);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @throws IllegalArgumentException       si la clave es nula, vacía o de longitud inválida.
+     * @throws EntityNotFoundException        si la clave o la configuración global no existen.
      * @throws CuestionarioBloqueadoException si el cuestionario no permite el ingreso o no posee bloques pendientes.
      */
     @Override
@@ -121,9 +178,12 @@ public class GestionCuestionariosServiceImpl implements GestionCuestionarios {
     @Transactional(noRollbackFor = CuestionarioBloqueadoException.class)
     public InicioCuestionarioResponseDTO iniciarYObtenerSesion(String clave) {
         ContextoSesion sesion = procesarIngreso(clave);
-        Cuestionario cuestionario = sesion.cuestionario();
-        ConfiguracionCuestionario configuracion = sesion.configuracion();
+        return construirInicioResponseDTO(sesion.cuestionario(), sesion.configuracion());
+    }
 
+    private InicioCuestionarioResponseDTO construirInicioResponseDTO(
+            Cuestionario cuestionario,
+            ConfiguracionCuestionario configuracion) {
         // Buscamos los totales y el primer bloque que todavía falta responder
         List<BloqueCuestionario> bloques = obtenerBloquesSeguros(cuestionario);
         int totalBloques = bloques.size();

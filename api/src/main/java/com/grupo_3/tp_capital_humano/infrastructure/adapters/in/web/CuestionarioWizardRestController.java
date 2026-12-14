@@ -51,6 +51,44 @@ public class CuestionarioWizardRestController {
     // 1. Entrada del candidato con su clave de 8 caracteres (devuelve instrucciones y primer bloque)
 
     /**
+     * Previsualiza un cuestionario y sus instrucciones validando vigencia, accesos y estado
+     * sin iniciar todavía el reloj ni consumir un acceso.
+     *
+     * @param request DTO con la clave única del cuestionario.
+     * @return respuesta HTTP 200 con instrucciones, tiempo disponible y progreso previo.
+     */
+    @Operation(
+            summary = "Previsualizar cuestionario antes de aceptar instrucciones",
+            description = "Valida estado, vigencia y límite de accesos sin iniciar el temporizador ni contabilizar un ingreso hasta que el candidato acepte comenzar."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Cuestionario habilitado; devuelve instrucciones y tiempo disponible sin iniciar el reloj"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Clave ausente o con formato inválido",
+                    content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No existe ningún cuestionario asociado a la clave ingresada",
+                    content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ErrorResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Cuestionario bloqueado por tiempo agotado, exceso de accesos, plazo vencido o entrega previa",
+                    content = @Content(schema = @Schema(implementation = GlobalExceptionHandler.ErrorResponse.class))
+            )
+    })
+    @PostMapping("/previsualizar")
+    public ResponseEntity<InicioCuestionarioResponseDTO> previsualizarCuestionario(
+            @Valid @RequestBody IniciarCuestionarioRequestDTO request) {
+        return ResponseEntity.ok(gestionCuestionarios.previsualizarCuestionario(request.getClave()));
+    }
+
+    /**
      * Inicia o retoma un cuestionario a partir de su clave única de 8 caracteres.
      * Valida estado, tiempo límite y cantidad de accesos mediante el Patrón State.
      *

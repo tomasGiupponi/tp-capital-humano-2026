@@ -209,7 +209,7 @@ export default function ImportarCandidatosPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "ejemplo_candidatos_cu06.csv";
+        a.download = "plantilla_candidatos.csv";
         a.click();
         URL.revokeObjectURL(url);
     };
@@ -231,7 +231,6 @@ export default function ImportarCandidatosPage() {
             <PageHeader
                 titulo="Importar Candidatos"
                 subtitulo="Cargá el archivo CSV delimitado por punto y coma (;) para dar de alta, actualizar o dar de baja lógica candidatos"
-                badge="CU 06"
                 acciones={
                     <button
                         type="button"
