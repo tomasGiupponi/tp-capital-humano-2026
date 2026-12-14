@@ -47,7 +47,7 @@ El backend sigue una **Arquitectura Hexagonal Pragmática (Puertos y Adaptadores
 * **Backend (`/api`):** Java 25, Spring Boot 4.1.2, Spring MVC, Spring Data JPA (Hibernate 7), Bean Validation, PostgreSQL Driver, Apache POI 5.4.0 (`.xls`), Springdoc OpenAPI 2.8.5 (Swagger UI), Lombok.
 * **Testing y Calidad:** JUnit 5, Mockito, AssertJ, JaCoCo `0.8.14`.
 * **Base de Datos:** PostgreSQL 16+ (probado en PostgreSQL 18).
-* **Frontend (`/frontend`):** Next.js 16.4.3 (App Router + Turbopack), React 19, TypeScript 5, Tailwind CSS v4, Lucide Icons, `pnpm`.
+* **Frontend (`/frontend`):** Next.js 16.5.1 (App Router + Turbopack), React 19, TypeScript 5, Tailwind CSS v4, Lucide Icons, `pnpm`.
 
 ---
 
