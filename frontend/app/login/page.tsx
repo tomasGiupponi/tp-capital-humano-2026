@@ -164,7 +164,7 @@ export default function LoginPage() {
                     <KeyRound className="h-5 w-5" />
                 </span>
                 <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-                    Autenticar Usuario
+                    Iniciar Sesión
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
                     Seleccioná el perfil de acceso para ingresar a Capit@l Humano
@@ -386,43 +386,6 @@ export default function LoginPage() {
                         </button>
                     </div>
                 </form>
-
-                {/* Guía rápida con datos precargados del seed.sql */}
-                <div className="mt-6 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                    <p className="font-semibold text-slate-700">
-                        Datos de prueba precargados (seed)
-                    </p>
-                    <ul className="mt-1.5 space-y-1">
-                        <li>
-                            • Consultores:{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
-                                ADMIN
-                            </code>{" "}
-                            /{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
-                                admin123
-                            </code>{" "}
-                            ·{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
-                                CONSULTOR1
-                            </code>{" "}
-                            /{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
-                                cons1234
-                            </code>
-                        </li>
-                        <li>
-                            • Candidato activo:{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">
-                                DNI 44555666
-                            </code>{" "}
-                            · clave{" "}
-                            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-indigo-700 ring-1 ring-indigo-200">
-                                ACTIVO01
-                            </code>
-                        </li>
-                    </ul>
-                </div>
             </div>
         </main>
     );
