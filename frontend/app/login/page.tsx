@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, GraduationCap, KeyRound, ShieldCheck } from "lucide-react";
 import { Alerta } from "@/components/ui/Alerta";
@@ -9,7 +8,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { autenticarUsuario } from "@/features/auth/services/authService";
 import type { TipoAcceso, TipoDocumento } from "@/features/auth/types/auth";
 import { extraerMensajeError } from "@/lib/api";
-import { cerrarSesion, guardarSesion, useSesion } from "@/lib/sesion";
+import { cerrarSesion, guardarSesion } from "@/lib/sesion";
 
 const TIPOS_DOCUMENTO: { valor: TipoDocumento; etiqueta: string }[] = [
     { valor: "DNI", etiqueta: "DNI — Documento Nacional de Identidad" },
@@ -20,7 +19,6 @@ const TIPOS_DOCUMENTO: { valor: TipoDocumento; etiqueta: string }[] = [
 
 export default function LoginPage() {
     const router = useRouter();
-    const sesionActual = useSesion();
 
     const [tipoAcceso, setTipoAcceso] = useState<TipoAcceso>("CONSULTOR");
 
@@ -174,27 +172,6 @@ export default function LoginPage() {
             </div>
 
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8">
-                {sesionActual?.tipoAcceso === "CONSULTOR" && (
-                    <div className="mb-5 flex flex-col gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="text-xs text-indigo-900">
-                            <p className="font-semibold">
-                                Sesión activa como{" "}
-                                {sesionActual.nombreUsuario ?? "Consultor"}
-                            </p>
-                            <p className="mt-0.5 text-indigo-700/90">
-                                Podés volver al panel o ingresar con otra cuenta.
-                            </p>
-                        </div>
-                        <Link
-                            href="/"
-                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
-                        >
-                            Ir al Panel
-                            <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                    </div>
-                )}
-
                 {/* Selector de perfil (CU 001 — Paso 2) */}
                 <div
                     role="tablist"

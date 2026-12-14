@@ -12,8 +12,8 @@ import {
     ArrowRight,
     CheckCircle2,
     Clock,
-    KeyRound,
     Layers,
+    LogOut,
     ShieldCheck,
     User,
 } from "lucide-react";
@@ -31,6 +31,7 @@ import {
     type InicioCuestionarioResponse,
     type RespuestaBloqueResponse,
 } from "@/features/cuestionario/types/cuestionario";
+import { cerrarSesion, useSesion } from "@/lib/sesion";
 
 // El portal del candidato avanza siempre en estas 4 pantallas sin volver atrás
 type EtapaPantalla = "INGRESO" | "INSTRUCCIONES" | "BLOQUE" | "FINALIZADO";
@@ -58,9 +59,11 @@ function CargandoCuestionarioShell() {
 function CuestionarioContenido() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const sesionAuth = useSesion();
     const claveQuery = searchParams.get("clave")?.trim().toUpperCase() ?? "";
+    const claveAutenticada =
+        claveQuery || sesionAuth?.claveCuestionario?.trim().toUpperCase() || "";
 
-    const [claveInput, setClaveInput] = useState(claveQuery);
     const [etapa, setEtapa] = useState<EtapaPantalla>("INGRESO");
     const [sesion, setSesion] = useState<InicioCuestionarioResponse | null>(
         null
@@ -74,34 +77,30 @@ function CuestionarioContenido() {
 
     const [cargando, setCargando] = useState(false);
     const [enviandoBloque, setEnviandoBloque] = useState(false);
-    const [errorValidacionLocal, setErrorValidacionLocal] = useState<
-        string | null
-    >(null);
     const [errorBloqueo, setErrorBloqueo] =
         useState<ErrorIngresoCuestionario | null>(null);
     const [errorEnvioBloque, setErrorEnvioBloque] = useState<string | null>(
         null
     );
 
-    // Evita ejecutar dos veces POST /iniciar en modo estricto de React cuando viene ?clave=...
+    // Evita ejecutar dos veces POST /iniciar en modo estricto de React para la misma clave autenticada
     const claveAutoProcesadaRef = useRef<string | null>(null);
 
-    // Valida la clave ingresada contra el backend y carga las instrucciones + primer bloque pendiente
+    // Valida la clave autenticada contra el backend y carga las instrucciones + primer bloque pendiente
     const ejecutarIngreso = useCallback(async (claveAEnviar: string) => {
         const normalizada = claveAEnviar.trim().toUpperCase();
-        setErrorValidacionLocal(null);
         setErrorBloqueo(null);
         setErrorEnvioBloque(null);
 
         if (!normalizada) {
-            setErrorValidacionLocal(
-                "Ingresá la clave de acceso de tu cuestionario."
-            );
-            return;
-        }
-        if (normalizada.length < 8 || normalizada.length > 10) {
-            setErrorValidacionLocal(
-                "La clave del cuestionario debe tener entre 8 y 10 caracteres."
+            setErrorBloqueo(
+                new ErrorIngresoCuestionario({
+                    status: 400,
+                    motivo: "CLAVE_NO_ENCONTRADA",
+                    titulo: "Clave de cuestionario no disponible",
+                    mensaje:
+                        "Volvé a iniciar sesión con tu documento y clave de evaluación.",
+                })
             );
             return;
         }
@@ -139,18 +138,32 @@ function CuestionarioContenido() {
         }
     }, []);
 
-    // Si el link ya trae ?clave=..., entramos automáticamente una sola vez
+    // Ingreso automático con la clave validada en CU 01 (Login de Candidato)
     useEffect(() => {
-        if (!claveQuery) {
+        if (!claveAutenticada) {
             return;
         }
-        if (claveAutoProcesadaRef.current === claveQuery) {
+        if (claveAutoProcesadaRef.current === claveAutenticada) {
             return;
         }
-        claveAutoProcesadaRef.current = claveQuery;
-        setClaveInput(claveQuery);
-        void ejecutarIngreso(claveQuery);
-    }, [claveQuery, ejecutarIngreso]);
+        claveAutoProcesadaRef.current = claveAutenticada;
+        void ejecutarIngreso(claveAutenticada);
+    }, [claveAutenticada, ejecutarIngreso]);
+
+    // Limpia el estado local al salir del portal para que otro candidato arranque desde cero (<Activity>)
+    useEffect(() => {
+        return () => {
+            claveAutoProcesadaRef.current = null;
+            setSesion(null);
+            setBloqueActual(null);
+            setResultadoFinal(null);
+            setBloquesContestados(0);
+            setTiempoRestanteSegundos(0);
+            setErrorBloqueo(null);
+            setErrorEnvioBloque(null);
+            setEtapa("INGRESO");
+        };
+    }, []);
 
     // Cronómetro en vivo mientras el candidato lee instrucciones o responde el wizard
     useEffect(() => {
@@ -165,24 +178,18 @@ function CuestionarioContenido() {
         return () => window.clearInterval(timer);
     }, [etapa]);
 
-    const handleSubmitClave = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        void ejecutarIngreso(claveInput);
-    };
-
-    const handleReiniciarPortal = () => {
+    const handleSalirAlLogin = () => {
+        claveAutoProcesadaRef.current = null;
         setSesion(null);
         setBloqueActual(null);
         setResultadoFinal(null);
         setBloquesContestados(0);
         setTiempoRestanteSegundos(0);
         setErrorBloqueo(null);
-        setErrorValidacionLocal(null);
         setErrorEnvioBloque(null);
         setEtapa("INGRESO");
-        if (claveQuery) {
-            router.replace("/cuestionario");
-        }
+        cerrarSesion();
+        router.replace("/login");
     };
 
     const handleAceptarInstrucciones = () => {
@@ -260,63 +267,14 @@ function CuestionarioContenido() {
             />
 
             <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 flex flex-col gap-6">
-                {/* Paso 1: Pantalla para ingresar la clave del cuestionario */}
+                {/* Paso 1: Carga inicial de la clave autenticada o alerta de bloqueo */}
                 {etapa === "INGRESO" && (
                     <section
-                        aria-label="Ingreso al cuestionario"
+                        aria-label="Estado de acceso al cuestionario"
                         className="mx-auto mt-4 w-full max-w-xl rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8"
                     >
-                        <div className="flex items-start gap-3.5">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-                                <KeyRound className="h-5 w-5" />
-                            </span>
-                            <div>
-                                <h2 className="text-base font-semibold text-slate-900">
-                                    Acceso con clave de evaluación
-                                </h2>
-                                <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                                    Ingresá la clave alfanumérica de 8 caracteres
-                                    provista por la consultora para iniciar o retomar
-                                    tu evaluación.
-                                </p>
-                            </div>
-                        </div>
-
-                        <form
-                            onSubmit={handleSubmitClave}
-                            className="mt-6 flex flex-col gap-4"
-                        >
-                            <div>
-                                <label
-                                    htmlFor="clave-cuestionario"
-                                    className="mb-1.5 block text-xs font-medium text-slate-700"
-                                >
-                                    Clave del cuestionario{" "}
-                                    <span className="text-rose-600">*</span>
-                                </label>
-                                <input
-                                    id="clave-cuestionario"
-                                    type="text"
-                                    maxLength={10}
-                                    autoComplete="off"
-                                    value={claveInput}
-                                    onChange={(e) => {
-                                        setClaveInput(
-                                            e.target.value.toUpperCase()
-                                        );
-                                        setErrorValidacionLocal(null);
-                                    }}
-                                    placeholder="Ej: ACTIVO01"
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm tracking-widest text-slate-900 uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-400 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                                />
-                                {errorValidacionLocal && (
-                                    <p className="mt-1.5 text-xs font-medium text-rose-600">
-                                        {errorValidacionLocal}
-                                    </p>
-                                )}
-                            </div>
-
-                            {errorBloqueo && (
+                        {errorBloqueo ? (
+                            <div className="flex flex-col gap-5">
                                 <AlertaBloqueoCuestionario
                                     motivo={errorBloqueo.motivo}
                                     titulo={errorBloqueo.titulo}
@@ -325,41 +283,29 @@ function CuestionarioContenido() {
                                         errorBloqueo.estadoResultante
                                     }
                                 />
-                            )}
 
-                            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-                                {(claveInput || errorBloqueo) && (
+                                <div className="flex justify-end">
                                     <button
                                         type="button"
-                                        disabled={cargando}
-                                        onClick={() => {
-                                            setClaveInput("");
-                                            setErrorBloqueo(null);
-                                            setErrorValidacionLocal(null);
-                                            if (claveQuery) {
-                                                router.replace("/cuestionario");
-                                            }
-                                        }}
-                                        className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                        onClick={handleSalirAlLogin}
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                                     >
-                                        Limpiar
+                                        <LogOut className="h-4 w-4" />
+                                        Volver al inicio de sesión
                                     </button>
-                                )}
-
-                                <button
-                                    type="submit"
-                                    disabled={cargando}
-                                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    <span>
-                                        {cargando
-                                            ? "Validando acceso..."
-                                            : "Ingresar al cuestionario"}
-                                    </span>
-                                    <ArrowRight className="h-4 w-4" />
-                                </button>
+                                </div>
                             </div>
-                        </form>
+                        ) : (
+                            <div className="py-6 text-center">
+                                <Spinner
+                                    mensaje={
+                                        cargando
+                                            ? "Validando acceso y cargando tu cuestionario..."
+                                            : "Preparando tu evaluación..."
+                                    }
+                                />
+                            </div>
+                        )}
                     </section>
                 )}
 
@@ -484,7 +430,7 @@ function CuestionarioContenido() {
                         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                             <button
                                 type="button"
-                                onClick={handleReiniciarPortal}
+                                onClick={handleSalirAlLogin}
                                 className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
                             >
                                 Cancelar
@@ -577,13 +523,11 @@ function CuestionarioContenido() {
 
                         <button
                             type="button"
-                            onClick={() => {
-                                setClaveInput("");
-                                handleReiniciarPortal();
-                            }}
-                            className="mt-2 cursor-pointer rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
+                            onClick={handleSalirAlLogin}
+                            className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
                         >
-                            Volver al portal de ingreso
+                            <LogOut className="h-4 w-4" />
+                            Finalizar y volver al inicio de sesión
                         </button>
                     </section>
                 )}
